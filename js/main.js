@@ -77,6 +77,13 @@ const handlers = {
     persist();
     renderAll();
   },
+  // Cart ticks: update inCart, persist, refresh totals (checkbox state is native, no focus loss).
+  onToggleCart(id, checked) {
+    if (checked) state.inCart[id] = true;
+    else delete state.inCart[id];
+    persist();
+    renderAll();
+  },
 };
 
 function persist() {

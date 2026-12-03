@@ -50,10 +50,11 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 ## Phase 3B — Fridge & Groceries Views
 - [x] Fridge: add form (33-ingredient select, qty > 0, status), list with inline edit + delete
 - 2026-12-03: Phase 3B Fridge done (`ui-fridge.js`) — add/inline-edit/delete + persistence, `node --test` green.
-- [ ] Groceries: only `shortfall > 0`, grouped by aisle, "Fridge -Xg" badges, header totals
-- [ ] Copy List button via `navigator.clipboard.writeText` with toast
-- [ ] Jaya Grocer disclaimer
-- [ ] In-cart checkboxes; stale `inCart` keys cleaned on regenerate/swap
+- [x] Groceries: only `shortfall > 0`, grouped by aisle, "Fridge -Xg" badges, header totals
+- [x] Copy List button via `navigator.clipboard.writeText` with toast
+- [x] Jaya Grocer disclaimer
+- [x] In-cart checkboxes; stale `inCart` keys cleaned on regenerate/swap
+- 2026-12-03: Phase 3B Groceries done (`ui-groceries.js`) — aisle groups, cart totals, Copy List — `node --test` green (16/16).
 
 ## Phase 4A — Cook Mode
 - [ ] Full-screen overlay: name, language switcher, close, progress bar, prev/next, step jump 1–4

@@ -3,6 +3,7 @@ import { t } from './i18n.js';
 import { renderPlanView } from './ui-plan.js';
 import { renderMenuView } from './ui-menu.js';
 import { renderFridgeView } from './ui-fridge.js';
+import { renderGroceriesView } from './ui-groceries.js';
 
 const TABS = ['plan', 'menu', 'fridge', 'groceries'];
 const LANGS = ['en', 'zh', 'bm'];
@@ -66,7 +67,7 @@ export function renderActiveView(state, handlers) {
     renderFridgeView(container, state, handlers);
     return;
   }
-  renderStub(container, state, state.activeTab); // groceries arrives in Phase 4
+  renderGroceriesView(container, state, handlers);
 }
 
 export { renderChrome };

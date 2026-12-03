@@ -110,6 +110,9 @@ function renderDaySection(state, lang, dayIdx) {
 }
 
 function bindMenuEvents(container, state, handlers) {
+  // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
+  if (container.dataset.menuBound === '1') return;
+  container.dataset.menuBound = '1';
   container.addEventListener('click', (e) => {
     const button = e.target.closest('[data-action]');
     if (!button) return;

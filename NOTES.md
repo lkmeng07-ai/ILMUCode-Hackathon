@@ -8,9 +8,10 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - [x] Initial commit
 
 ## Phase 1A — Data Layer
-- [ ] `js/data.js`: export `INGREDIENTS` (33 items) and `RECIPES` (18 items, r1..r18) with `{en,zh,bm}` names
-- [ ] Verify ingredient ids, aisles (P/M/C/D/S), packQty, priceRM, allergens, macros match SPEC §6
-- [ ] Verify recipe ids, cuisines, slots, prep+cook, goals, per-person amounts match SPEC §7
+- [x] `js/data.js`: export `INGREDIENTS` (33 items) and `RECIPES` (18 items, r1..r18) with `{en,zh,bm}` names
+- [x] Verify ingredient ids, aisles (P/M/C/D/S), packQty, priceRM, allergens, macros match SPEC §6
+- [x] Verify recipe ids, cuisines, slots, prep+cook, goals, per-person amounts match SPEC §7
+- 2026-12-03: Phase 1A done — data/i18n layers built, `node --test tests/data.test.js` green (7/7).
 
 ## Phase 1B — i18n & State
 - [ ] `js/i18n.js`: all strings with `{en,zh,bm}`, default `en`, switcher helper

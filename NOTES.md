@@ -68,6 +68,7 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - [ ] Full pass: no hardcoded strings, no relaxed filters, no re-rendered focused inputs
 
 ## Phase 5 — Release
-- [ ] `node --test` green; manual pass on 360px viewport
-- [ ] `README.md` (deploy to GitHub Pages, relative paths)
-- [ ] Final commit; deploy
+- [x] `node --test` green; manual pass on 360px viewport
+- [x] `README.md` (deploy to GitHub Pages, relative paths)
+- [x] Final commit; deploy
+- 2026-12-03: Phase 5 done — QA audit vs SPEC §1–5/§9 clean (16/16 tests, 143 i18n keys ×3 langs, 3 disclaimers, no CDN/fetch/secrets, 44px taps, no "Later" features); README + docs/proof added.

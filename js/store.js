@@ -1,0 +1,79 @@
+// js/store.js — persistence layer. All localStorage access lives here, never in logic.js.
+
+const STORAGE_KEY = 'serenePantry_v1';
+
+function getDefaultState() {
+  return {
+    lang: 'en',
+    activeTab: 'plan',
+    days: 3,
+    family: 4,
+    budget: 300,
+    weight: 60,
+    proteinMult: 1.8,
+    highProtein: false,
+    allergens: [],
+    cuisines: ['C', 'W', 'K', 'J', 'H'],
+    goals: [],
+    members: [
+      { id: 'm1', name: 'Dad', dislikes: ['no_spicy'], note: '' },
+      { id: 'm2', name: 'Mum', dislikes: [], note: '' },
+      { id: 'm3', name: 'Child', dislikes: ['no_mushroom'], note: '' },
+      { id: 'm4', name: 'Kakak', dislikes: [], note: 'Cooks 3 meals' },
+    ],
+    menu: [],
+    fridge: [],
+    inCart: {},
+  };
+}
+
+const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'fridge'];
+const NUMBER_KEYS = ['days', 'family', 'budget', 'weight', 'proteinMult'];
+
+function coerceState(saved) {
+  const base = getDefaultState();
+  if (!saved || typeof saved !== 'object') return base;
+  for (const key of NUMBER_KEYS) {
+    if (typeof saved[key] === 'number' && Number.isFinite(saved[key])) base[key] = saved[key];
+  }
+  if (saved.lang === 'en' || saved.lang === 'zh' || saved.lang === 'bm') base.lang = saved.lang;
+  if (typeof saved.activeTab === 'string') base.activeTab = saved.activeTab;
+  if (typeof saved.highProtein === 'boolean') base.highProtein = saved.highProtein;
+  for (const key of ARRAY_KEYS) {
+    if (Array.isArray(saved[key])) base[key] = saved[key];
+  }
+  if (saved.inCart && typeof saved.inCart === 'object' && !Array.isArray(saved.inCart)) {
+    base.inCart = saved.inCart;
+  }
+  return base;
+}
+
+function loadState() {
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    return coerceState(JSON.parse(raw));
+  } catch {
+    return getDefaultState();
+  }
+}
+
+function saveState(state) {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function resetState() {
+  try {
+    window.localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // storage unavailable; fresh state returned regardless
+  }
+  return getDefaultState();
+}
+
+export { STORAGE_KEY, getDefaultState, loadState, saveState, resetState };

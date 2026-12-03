@@ -15,9 +15,10 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 
 ## Phase 1B — i18n & State
 - [x] `js/i18n.js`: all strings with `{en,zh,bm}`, default `en`, switcher helper
-- [ ] `js/store.js`: `localStorage` key `serenePantry_v1` in try/catch, deep-merge with `DEFAULT_STATE`
+- [x] `js/store.js`: `localStorage` key `serenePantry_v1` in try/catch, deep-merge with `DEFAULT_STATE`
 - [x] Every visible string resolves from `js/i18n.js` or `js/data.js` — no hardcoded text
 - 2026-12-03: Phase 1B (minus store.js) done — i18n layers in, `node --test` green.
+- 2026-12-03: store.js + index.html + css/styles.css (shell) done — `node --test` green.
 
 ## Phase 2A — Pure Logic
 - [x] `js/logic.js`: zero DOM / `localStorage`; injectable `rng`

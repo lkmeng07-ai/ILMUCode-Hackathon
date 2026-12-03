@@ -1,0 +1,251 @@
+/* css/styles.css — mobile-first (360px), palette & layout per SPEC_v2.md §2 */
+
+:root {
+  --ink: #252932;
+  --muted: #5B6270;
+  --canvas: #FAF8F5;
+  --cards: #FFFFFF;
+  --cream: #F6E7C8;
+  --rose: #F2C6C2;
+  --coral: #F08A7E;
+  --coral-hover: #E2796D;
+  --blue: #CFE2F3;
+  --radius: 20px;
+  --shadow: 0 4px 16px rgba(37, 41, 50, 0.10);
+  --tap: 44px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font);
+  color: var(--ink);
+  background: var(--canvas);
+  line-height: 1.5;
+}
+
+#app { min-height: 100vh; }
+
+/* ---------- shared controls (44px tap targets + focus rings) ---------- */
+
+button, input, select, label, .checkbox, .chip {
+  min-height: var(--tap);
+  font-family: var(--font);
+  font-size: 16px;
+}
+
+button {
+  border: none;
+  border-radius: 999px;
+  padding: 0 20px;
+  background: var(--coral);
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+button:hover { background: var(--coral-hover); }
+button.secondary { background: var(--blue); color: var(--ink); }
+
+input, select {
+  border: 1px solid var(--muted);
+  border-radius: 12px;
+  padding: 8px 12px;
+  background: var(--cards);
+  color: var(--ink);
+}
+
+label, .checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
+input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--coral); }
+
+button:focus-visible, input:focus-visible, select:focus-visible,
+label:focus-visible, .checkbox:focus-visible, .chip:focus-visible,
+a:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+/* ---------- cards, pills, badges ---------- */
+
+.card {
+  background: var(--cards);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--blue);
+  font-size: 14px;
+}
+.pill.fridge { background: var(--cream); }
+
+.chip {
+  border: 1px solid var(--muted);
+  border-radius: 999px;
+  padding: 0 16px;
+  background: var(--cards);
+  cursor: pointer;
+}
+.chip[aria-pressed="true"] { background: var(--cream); border-color: var(--ink); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.badge.warning { background: var(--rose); color: var(--ink); }
+
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--blue);
+  padding: 4px;
+}
+.toggle-pill[aria-pressed="true"] { background: var(--cream); }
+.toggle-pill .knob {
+  min-height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: var(--cards);
+}
+
+/* ---------- recipe emoji gradient banner ---------- */
+
+.recipe-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius);
+  background: linear-gradient(135deg, var(--cream), var(--rose));
+}
+.recipe-banner .emoji { font-size: 34px; line-height: 1; }
+
+/* ---------- mobile layout (<768px): sticky topbar + fixed bottom nav ---------- */
+
+#sidebar { display: none; }
+
+#topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 16px;
+  background: var(--cards);
+  box-shadow: var(--shadow);
+}
+
+#app-main {
+  padding: 16px;
+  padding-bottom: calc(var(--tap) + 76px); /* clear the bottom nav */
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+#bottom-nav {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  background: var(--cards);
+  box-shadow: 0 -4px 16px rgba(37, 41, 50, 0.10);
+}
+#bottom-nav .tab {
+  flex: 1;
+  min-height: 60px;
+  border-radius: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 13px;
+}
+#bottom-nav .tab[aria-current="page"] { color: var(--coral-hover); font-weight: 600; }
+
+/* ---------- Cook Mode overlay ---------- */
+
+#cook-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--canvas);
+  overflow-y: auto;
+  padding: 16px;
+}
+#cook-overlay[hidden] { display: none; }
+
+.cook-step { font-size: 20px; }
+
+.cook-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--blue);
+  overflow: hidden;
+}
+.cook-progress .fill { height: 100%; background: var(--coral); }
+
+.cook-drawer { border-radius: var(--radius); background: var(--cream); padding: 12px; }
+
+/* ---------- toast ---------- */
+
+#toast {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tap) + 84px);
+  transform: translateX(-50%);
+  z-index: 60;
+  max-width: 90vw;
+  padding: 10px 20px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--cards);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+#toast.show { opacity: 1; }
+
+/* ---------- desktop (>=768px): fixed 240px sidebar, no bottom nav ---------- */
+
+@media (min-width: 768px) {
+  #sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 240px;
+    padding: 20px 16px;
+    background: var(--cards);
+    box-shadow: var(--shadow);
+  }
+
+  #topbar, #bottom-nav { display: none; }
+
+  #app-main {
+    margin-left: 240px;
+    padding: 24px;
+    max-width: 960px;
+  }
+
+  #toast { bottom: 24px; }
+}

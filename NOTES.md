@@ -72,3 +72,7 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - [x] `README.md` (deploy to GitHub Pages, relative paths)
 - [x] Final commit; deploy
 - 2026-12-03: Phase 5 done — QA audit vs SPEC §1–5/§9 clean (16/16 tests, 143 i18n keys ×3 langs, 3 disclaimers, no CDN/fetch/secrets, 44px taps, no "Later" features); README + docs/proof added.
+
+## Phase 7A — Input-lag fixes
+- 2026-12-03: Chrome renders only on boot/tab/lang/reset; view re-renders scoped to tab/lang/Generate/Swap/Regenerate/Reset; events delegated once per container.
+- 2026-12-03: `saveStateDebounced` (300 ms) for input/change events + `pagehide` flush; plan chips/checkboxes update in place (no innerHTML); `node --test` green (18/18).

@@ -67,6 +67,14 @@ function saveState(state) {
   }
 }
 
+// Debounced save for high-frequency input/change events (slider drags, typing, chip ticks).
+// Click-type actions (Generate, Swap, Reset, tab change) use the immediate saveState.
+let saveTimer = null;
+function saveStateDebounced(state) {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { saveState(state); }, 300);
+}
+
 function resetState() {
   try {
     window.localStorage.removeItem(STORAGE_KEY);
@@ -76,4 +84,4 @@ function resetState() {
   return getDefaultState();
 }
 
-export { STORAGE_KEY, getDefaultState, loadState, saveState, resetState };
+export { STORAGE_KEY, getDefaultState, loadState, saveState, saveStateDebounced, resetState };

@@ -109,9 +109,7 @@ function bindPlanEvents(container, state, handlers) {
   if (container.dataset.planBound === '1') return;
   container.dataset.planBound = '1';
 
-  const save = () => {
-    if (saveStateSafe(state) === false && handlers.onSaveError) handlers.onSaveError();
-  };
+  const save = () => { saveStateDebounced(state); };
 
   container.addEventListener('input', (e) => {
     const input = e.target;
@@ -204,6 +202,5 @@ function pruneStaleInCart(state) {
   }
 }
 
-// Guard so a missing store import in browser still surfaces rather than silently passing.
-import { saveState } from './store.js';
-const saveStateSafe = (state) => saveState(state);
+// Debounced saves for plan form events; pagehide in main.js flushes the final state.
+import { saveStateDebounced } from './store.js';

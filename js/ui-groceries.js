@@ -85,19 +85,21 @@ export function renderGroceriesView(container, state, handlers) {
     ${sections}
   </div>`;
 
-  // Bind on the replaced child view (not the persistent container) so listeners never stack.
-  const view = container.firstElementChild;
-  view.addEventListener('change', (e) => {
-    const checkbox = e.target.closest('input[type="checkbox"][data-cart]');
-    if (checkbox) handlers.onToggleCart(checkbox.dataset.cart, checkbox.checked);
-  });
-  const copyBtn = view.querySelector('[data-action="copy-list"]');
-  copyBtn.addEventListener('click', () => {
-    const text = buildGroceryText(state, calculateGroceryList(state), state.lang);
-    navigator.clipboard.writeText(text)
-      .then(() => showToast(t(state.lang, 'alert.copied')))
-      .catch(() => showToast(t(state.lang, 'alert.copyFailed')));
-  });
+  // Bind once on the persistent container (delegation) so listeners never stack across renders.
+  if (container.dataset.groceriesBound !== '1') {
+    container.dataset.groceriesBound = '1';
+    container.addEventListener('change', (e) => {
+      const checkbox = e.target.closest('input[type="checkbox"][data-cart]');
+      if (checkbox) handlers.onToggleCart(checkbox.dataset.cart, checkbox.checked);
+    });
+    container.addEventListener('click', (e) => {
+      if (!e.target.closest('[data-action="copy-list"]')) return;
+      const text = buildGroceryText(state, calculateGroceryList(state), state.lang);
+      navigator.clipboard.writeText(text)
+        .then(() => showToast(t(state.lang, 'alert.copied')))
+        .catch(() => showToast(t(state.lang, 'alert.copyFailed')));
+    });
+  }
 }
 
 export function buildGroceryText(state, grocery, lang) {

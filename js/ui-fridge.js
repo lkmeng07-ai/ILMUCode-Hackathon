@@ -65,28 +65,27 @@ function renderRow(entry, lang) {
 }
 
 function bindFridgeEvents(container, state, handlers) {
-  const form = container.querySelector('#fridge-add-form');
-  if (form) {
-    form.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const id = form.querySelector('#fridge-ingredient').value;
-      const qty = Number(form.querySelector('#fridge-qty').value);
-      const status = form.querySelector('#fridge-status').value;
-      if (!INGREDIENTS[id] || !(qty > 0) || !STATUS_OPTIONS.some((s) => s.value === status)) {
-        showToast(t(state.lang, 'fridge.error.invalidQty'));
-        return;
-      }
-      handlers.onFridgeAdd({ id, qty, status });
-    });
-  }
+  // All listeners bound once on the persistent container (delegation) so they never
+  // stack across innerHTML re-renders; the form is read via e.target at submit time.
+  if (container.dataset.fridgeBound === '1') return;
+  container.dataset.fridgeBound = '1';
 
-  // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
-  // The form submit listener stays per-render because the form element is recreated.
-  if (container.dataset.fridgeBound !== '1') {
-    container.dataset.fridgeBound = '1';
+  container.addEventListener('submit', (e) => {
+    const form = e.target.closest('#fridge-add-form');
+    if (!form) return;
+    e.preventDefault();
+    const id = form.querySelector('#fridge-ingredient').value;
+    const qty = Number(form.querySelector('#fridge-qty').value);
+    const status = form.querySelector('#fridge-status').value;
+    if (!INGREDIENTS[id] || !(qty > 0) || !STATUS_OPTIONS.some((s) => s.value === status)) {
+      showToast(t(state.lang, 'fridge.error.invalidQty'));
+      return;
+    }
+    handlers.onFridgeAdd({ id, qty, status });
+  });
 
-    // Focus rule: qty edits persist directly — the focused input is never re-rendered.
-    container.addEventListener('input', (e) => {
+  // Focus rule: qty edits persist directly — the focused input is never re-rendered.
+  container.addEventListener('input', (e) => {
     if (!e.target.matches('[data-qty]')) return;
     const row = e.target.closest('[data-uid]');
     if (!row) return;
@@ -116,7 +115,6 @@ function bindFridgeEvents(container, state, handlers) {
     const row = button.closest('[data-uid]');
     if (row) handlers.onFridgeDelete(row.dataset.uid);
   });
-  }
 }
 
 export function renderFridgeView(container, state, handlers) {

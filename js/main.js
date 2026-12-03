@@ -1,5 +1,5 @@
 // js/main.js — app controller: boot, tab switch, language switch, reset (SPEC_v2.md §1–§4)
-import { loadState, saveState, resetState } from './store.js';
+import { loadState, saveState, saveStateDebounced, resetState } from './store.js';
 import { t } from './i18n.js';
 import { renderChrome, renderActiveView, renderCookMode, bindCookEvents, showToast } from './ui.js';
 import { generateMenu, swapMeal, calculateGroceryList } from './logic.js';
@@ -23,15 +23,18 @@ function closeCook() {
 }
 
 const handlers = {
+  // Tab change re-renders chrome (aria-current/tab highlight) + the active view.
   onTabChange(tab) {
     state.activeTab = tab;
-    renderAll();
+    renderChrome(state, handlers);
+    renderActiveView(state, handlers);
   },
   onLangChange(lang) {
     state.lang = lang;
     document.documentElement.lang = lang;
     persist();
-    renderAll();
+    renderChrome(state, handlers);
+    renderActiveView(state, handlers);
     if (cookState.recipeId) renderCook();
   },
   onReset() {
@@ -39,13 +42,15 @@ const handlers = {
     const fresh = resetState();
     Object.assign(state, fresh);
     persist();
-    renderAll();
+    renderChrome(state, handlers);
+    renderActiveView(state, handlers);
     showToast(t(state.lang, 'alert.resetDone'));
   },
   onSaveError() {
     showToast(t(state.lang, 'alert.storageError'));
   },
-  // Swap/regenerate update the menu, prune stale inCart keys, persist, and re-render Menu (SPEC §5).
+  // Swap/regenerate update the menu, prune stale inCart keys, persist, and re-render
+  // the active view only — chrome (nav highlight) is unaffected by menu changes (SPEC §5).
   onSwap(dayIdx, slot) {
     const before = state.menu[dayIdx]?.[slot] ?? null;
     const next = swapMeal(state, dayIdx, slot);
@@ -56,13 +61,13 @@ const handlers = {
     state.menu = next;
     pruneStaleInCart();
     persist();
-    renderAll();
+    renderActiveView(state, handlers);
   },
   onRegenerate() {
     state.menu = generateMenu(state);
     pruneStaleInCart();
     persist();
-    renderAll();
+    renderActiveView(state, handlers);
     showToast(t(state.lang, 'alert.menuGenerated'));
   },
   onOpenCook(recipeId) {
@@ -82,7 +87,7 @@ const handlers = {
     const uid = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     state.fridge.push({ uid, id, qty, status });
     persist();
-    renderAll();
+    renderActiveView(state, handlers);
   },
   // Focus rule: qty edits mutate state + save without re-rendering the focused input.
   onFridgeQtyChange(uid, qty) {
@@ -100,14 +105,15 @@ const handlers = {
   onFridgeDelete(uid) {
     state.fridge = state.fridge.filter((f) => f.uid !== uid);
     persist();
-    renderAll();
+    renderActiveView(state, handlers);
   },
-  // Cart ticks: update inCart, persist, refresh totals (checkbox state is native, no focus loss).
+  // Cart ticks: update inCart, persist, refresh the view totals (checkbox state is
+  // native, no focus loss). Debounced save is not used here — this is a click action.
   onToggleCart(id, checked) {
     if (checked) state.inCart[id] = true;
     else delete state.inCart[id];
     persist();
-    renderAll();
+    renderActiveView(state, handlers);
   },
 };
 
@@ -115,10 +121,8 @@ function persist() {
   if (saveState(state) === false) showToast(t(state.lang, 'alert.storageError'));
 }
 
-function renderAll() {
-  renderChrome(state, handlers);
-  renderActiveView(state, handlers);
-}
+// Flush any pending debounced save (plan sliders/chips) before the page unloads.
+window.addEventListener('pagehide', () => { saveState(state); });
 
 // Regeneration/swap removes inCart keys no longer in the grocery list (SPEC §5 State Cleanup).
 function pruneStaleInCart() {
@@ -154,4 +158,6 @@ bindCookEvents(
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && cookState.recipeId) closeCook();
 });
-renderAll();
+// Boot: chrome renders once here; afterwards only tab/lang/reset re-render it.
+renderChrome(state, handlers);
+renderActiveView(state, handlers);

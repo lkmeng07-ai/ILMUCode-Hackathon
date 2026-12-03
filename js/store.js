@@ -1,6 +1,7 @@
 // js/store.js — persistence layer. All localStorage access lives here, never in logic.js.
 
 const STORAGE_KEY = 'serenePantry_v1';
+const MAX_MEMBERS = 8;
 
 function getDefaultState() {
   return {
@@ -48,11 +49,25 @@ function coerceState(saved) {
   return base;
 }
 
+function sanitizeMembers(savedMembers, defaultMembers) {
+  if (!Array.isArray(savedMembers)) return defaultMembers;
+  const cleaned = [];
+  for (const entry of savedMembers) {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') continue;
+    if (cleaned.some((m) => m.id === entry.id)) continue;
+    cleaned.push(entry);
+  }
+  if (cleaned.length > MAX_MEMBERS || cleaned.length === 0) return defaultMembers;
+  return cleaned;
+}
+
 function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return getDefaultState();
-    return coerceState(JSON.parse(raw));
+    const state = coerceState(JSON.parse(raw));
+    state.members = sanitizeMembers(state.members, getDefaultState().members.map((m) => ({ ...m })));
+    return state;
   } catch {
     return getDefaultState();
   }

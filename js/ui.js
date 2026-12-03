@@ -1,6 +1,7 @@
 // js/ui.js — app chrome (sidebar / topbar / bottom nav) and view routing (SPEC_v2.md §2, §4)
 import { t } from './i18n.js';
 import { renderPlanView } from './ui-plan.js';
+import { renderMenuView } from './ui-menu.js';
 
 const TABS = ['plan', 'menu', 'fridge', 'groceries'];
 const LANGS = ['en', 'zh', 'bm'];
@@ -56,7 +57,11 @@ export function renderActiveView(state, handlers) {
     renderPlanView(container, state, handlers);
     return;
   }
-  renderStub(container, state, state.activeTab); // menu / fridge / groceries arrive in Phases 3-4
+  if (state.activeTab === 'menu') {
+    renderMenuView(container, state, handlers);
+    return;
+  }
+  renderStub(container, state, state.activeTab); // fridge / groceries arrive in Phase 3-4
 }
 
 export { renderChrome };

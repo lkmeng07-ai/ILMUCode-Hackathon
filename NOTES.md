@@ -45,6 +45,7 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - [ ] Menu: summary card (value, checkout, budget remaining w/ warning, per-person averages)
 - [ ] Day/slot cards with emoji, time, fridge pills, Swap and Cook buttons
 - [ ] Empty-slot warning card + blocked-meal handling
+- 2026-12-03: Phase 3A Menu view done (`ui-menu.js`, swap/blocked/empty states) — `node --test` green (16/16).
 
 ## Phase 3B — Fridge & Groceries Views
 - [ ] Fridge: add form (33-ingredient select, qty > 0, status), list with inline edit + delete

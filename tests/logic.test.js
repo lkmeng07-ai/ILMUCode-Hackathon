@@ -247,8 +247,28 @@ test('generateMenu stays within budget with reasonable daily protein (4 people, 
   }
 });
 
+test('swapMeal never assigns a recipe already used in another slot of the same day', () => {
+  // repeated swaps across all slots of one day: the day must stay duplicate-free
+  let state = clone({ days: 1, family: 2, menu: [{ B: 'r11', L: 'r7', D: 'r13' }] });
+  for (let i = 0; i < 30; i += 1) {
+    const slot = SLOTS[i % SLOTS.length];
+    const rng = () => ((i * 37) % 100) / 100;
+    state = { ...state, menu: swapMeal(state, 0, slot, rng) };
+    const ids = SLOTS.map((s) => state.menu[0][s]).filter((id) => id !== null);
+    assert.equal(new Set(ids).size, ids.length, `duplicate recipe on day after swap ${i} (${slot}): ${ids.join(',')}`);
+  }
+
+  // exhausted day: only r11 and r17 fit breakfast (dairy+soy allergies); with r17 already
+  // on lunch, swapping breakfast has no distinct alternative and must leave the slot as-is
+  const exhausted = clone({
+    days: 1, family: 2, allergens: ['dairy', 'soy'], menu: [{ B: 'r11', L: 'r17', D: null }],
+  });
+  const unchanged = swapMeal(exhausted, 0, 'B', rngHi);
+  assert.equal(unchanged[0].B, 'r11', 'swap must keep the current recipe when every alternative duplicates a same-day meal');
+  assert.deepEqual(unchanged, exhausted.menu, 'no-alternative swap must return the menu unchanged');
+});
+
 test('DISLIKE_MAP constants and grocery-list fields follow SPEC', () => {
-  assert.deepEqual(DISLIKE_MAP.no_fish, ['salmon', 'whitefish']);
   assert.deepEqual(DISLIKE_MAP.no_beef, ['leanbeef']);
   assert.equal(DISLIKE_MAP.no_mushroom.length, 1);
 

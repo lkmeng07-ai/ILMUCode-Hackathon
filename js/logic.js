@@ -105,6 +105,13 @@ const pickForSlot = (candidates, used, state, fridgeIds, eatFirstIds, overlapIds
   return bestCandidate(pool, state, fridgeIds, eatFirstIds, overlapIds, rng);
 };
 
+// Keep one day free of duplicates: drop candidates already on that day unless doing so
+// would leave nothing (a day needs 3 distinct recipes; fewer forces a repeat somewhere).
+const sameDayDistinct = (candidates, dayIds) => {
+  const distinct = candidates.filter((r) => !dayIds.has(r.id));
+  return distinct.length > 0 ? distinct : candidates;
+};
+
 const menuCheckoutRM = (menu, state) => calculateGroceryList({ ...state, menu }).estCheckoutRM;
 
 // Budget repair: while the pack-rounded checkout exceeds the budget, replace the meal with the
@@ -127,7 +134,9 @@ const repairMenuBudget = (menu, state, compliant) => {
     placements.sort((a, b) => b.marginalRM - a.marginalRM);
     let swapped = false;
     for (const p of placements) {
-      const candidates = compliant.filter((r) => r.slots.includes(p.slot) && r.id !== p.currentId);
+      const otherDayIds = new Set(SLOTS.filter((s) => s !== p.slot).map((s) => menu[p.dayIdx][s]).filter(Boolean));
+      let candidates = compliant.filter((r) => r.slots.includes(p.slot) && r.id !== p.currentId);
+      candidates = sameDayDistinct(candidates, otherDayIds);
       let best = null;
       let bestCost = Infinity;
       let bestProtein = -Infinity;
@@ -164,14 +173,17 @@ export function generateMenu(state, rng = Math.random) {
   const menu = [];
   for (let day = 0; day < state.days; day += 1) {
     const meals = {};
+    const dayIds = new Set();
     for (const slot of SLOTS) {
-      const candidates = compliant.filter((r) => r.slots.includes(slot));
+      let candidates = compliant.filter((r) => r.slots.includes(slot));
+      if (candidates.length > 0) candidates = sameDayDistinct(candidates, dayIds);
       const best = candidates.length > 0
         ? pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng)
         : null;
       meals[slot] = best ? best.id : null;
       if (best) {
         used.add(best.id);
+        dayIds.add(best.id);
         for (const item of best.ingredients) overlapIds.add(item.id);
       }
     }
@@ -184,9 +196,11 @@ export function swapMeal(state, dayIdx, slot, rng = Math.random) {
   const nextMenu = (state.menu || []).map((day) => ({ ...day }));
   if (!nextMenu[dayIdx]) nextMenu[dayIdx] = {};
   const currentId = nextMenu[dayIdx][slot] || null;
+  const sameDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => nextMenu[dayIdx][s]).filter(Boolean));
   let candidates = getCompliantRecipes(state).filter((r) => r.slots.includes(slot));
   if (candidates.length >= 2) candidates = candidates.filter((r) => r.id !== currentId);
-  if (candidates.length === 0) return nextMenu;
+  candidates = candidates.filter((r) => !sameDayIds.has(r.id));
+  if (candidates.length === 0) return nextMenu; // no distinct same-day alternative: leave the slot as-is
   const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
   const used = new Set();
   const overlapIds = new Set();

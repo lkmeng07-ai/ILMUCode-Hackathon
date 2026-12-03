@@ -48,7 +48,8 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - 2026-12-03: Phase 3A Menu view done (`ui-menu.js`, swap/blocked/empty states) — `node --test` green (16/16).
 
 ## Phase 3B — Fridge & Groceries Views
-- [ ] Fridge: add form (33-ingredient select, qty > 0, status), list with inline edit + delete
+- [x] Fridge: add form (33-ingredient select, qty > 0, status), list with inline edit + delete
+- 2026-12-03: Phase 3B Fridge done (`ui-fridge.js`) — add/inline-edit/delete + persistence, `node --test` green.
 - [ ] Groceries: only `shortfall > 0`, grouped by aisle, "Fridge -Xg" badges, header totals
 - [ ] Copy List button via `navigator.clipboard.writeText` with toast
 - [ ] Jaya Grocer disclaimer

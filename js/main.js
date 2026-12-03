@@ -52,6 +52,31 @@ const handlers = {
     // Cook Mode overlay arrives in Phase 4A.
     showToast(t(state.lang, 'menu.btn.cook'));
   },
+  // Fridge CRUD: entries keep { uid, id, qty, status } so logic.js and Menu pills read `id` (SPEC §4.3, §5).
+  onFridgeAdd({ id, qty, status }) {
+    const uid = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+    state.fridge.push({ uid, id, qty, status });
+    persist();
+    renderAll();
+  },
+  // Focus rule: qty edits mutate state + save without re-rendering the focused input.
+  onFridgeQtyChange(uid, qty) {
+    const entry = state.fridge.find((f) => f.uid === uid);
+    if (!entry) return;
+    entry.qty = qty;
+    persist();
+  },
+  onFridgeStatusChange(uid, status) {
+    const entry = state.fridge.find((f) => f.uid === uid);
+    if (!entry) return;
+    entry.status = status;
+    persist();
+  },
+  onFridgeDelete(uid) {
+    state.fridge = state.fridge.filter((f) => f.uid !== uid);
+    persist();
+    renderAll();
+  },
 };
 
 function persist() {

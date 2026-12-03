@@ -1,10 +1,26 @@
 // js/main.js — app controller: boot, tab switch, language switch, reset (SPEC_v2.md §1–§4)
 import { loadState, saveState, resetState } from './store.js';
 import { t } from './i18n.js';
-import { renderChrome, renderActiveView, showToast } from './ui.js';
+import { renderChrome, renderActiveView, renderCookMode, bindCookEvents, showToast } from './ui.js';
 import { generateMenu, swapMeal, calculateGroceryList } from './logic.js';
 
 const state = loadState();
+
+// Cook Mode UI state (not persisted): current recipe, step, and ingredients drawer open state.
+const cookState = { recipeId: null, stepIdx: 0, ingredientsOpen: false };
+
+function renderCook() {
+  if (cookState.recipeId) renderCookMode(state, cookState, handlers);
+  else document.getElementById('cook-overlay').hidden = true;
+}
+
+function closeCook() {
+  cookState.recipeId = null;
+  cookState.stepIdx = 0;
+  cookState.ingredientsOpen = false;
+  document.getElementById('cook-overlay').hidden = true;
+  document.getElementById('cook-overlay').innerHTML = '';
+}
 
 const handlers = {
   onTabChange(tab) {
@@ -16,6 +32,7 @@ const handlers = {
     document.documentElement.lang = lang;
     persist();
     renderAll();
+    if (cookState.recipeId) renderCook();
   },
   onReset() {
     if (!window.confirm(t(state.lang, 'confirm.reset'))) return;
@@ -49,8 +66,16 @@ const handlers = {
     showToast(t(state.lang, 'alert.menuGenerated'));
   },
   onOpenCook(recipeId) {
-    // Cook Mode overlay arrives in Phase 4A.
-    showToast(t(state.lang, 'menu.btn.cook'));
+    cookState.recipeId = recipeId;
+    cookState.stepIdx = 0;
+    cookState.ingredientsOpen = false;
+    renderCook();
+  },
+  onCloseCook() {
+    closeCook();
+  },
+  onCookStepChange() {
+    renderCook();
   },
   // Fridge CRUD: entries keep { uid, id, qty, status } so logic.js and Menu pills read `id` (SPEC §4.3, §5).
   onFridgeAdd({ id, qty, status }) {
@@ -120,4 +145,13 @@ function bindChromeEvents() {
 
 document.documentElement.lang = state.lang;
 bindChromeEvents();
+bindCookEvents(
+  document.getElementById('cook-overlay'),
+  () => handlers,
+  () => ({ cookState })
+);
+// Escape closes Cook Mode (SPEC §4.5); overlay is aria-modal so this is the keyboard exit path.
+window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && cookState.recipeId) closeCook();
+});
 renderAll();

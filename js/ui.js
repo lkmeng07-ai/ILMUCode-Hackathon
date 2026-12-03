@@ -71,3 +71,4 @@ export function renderActiveView(state, handlers) {
 }
 
 export { renderChrome };
+export { renderCookMode, bindCookEvents } from './ui-cook.js';

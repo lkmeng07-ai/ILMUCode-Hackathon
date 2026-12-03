@@ -57,8 +57,9 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - 2026-12-03: Phase 3B Groceries done (`ui-groceries.js`) — aisle groups, cart totals, Copy List — `node --test` green (16/16).
 
 ## Phase 4A — Cook Mode
-- [ ] Full-screen overlay: name, language switcher, close, progress bar, prev/next, step jump 1–4
-- [ ] Typography >= 20px; collapsible Ingredients drawer (scaled to family + highProtein) + tools
+- [x] Full-screen overlay: name, language switcher, close, progress bar, prev/next, step jump 1–4
+- [x] Typography >= 20px; collapsible Ingredients drawer (scaled to family + highProtein) + tools
+- 2026-12-03: Phase 4A done (`ui-cook.js`) — full-screen trilingual Cook Mode, `node --test` green (16/16).
 
 ## Phase 4B — Polish & Hardening
 - [ ] Reset flow with `window.confirm()` → `DEFAULT_STATE`

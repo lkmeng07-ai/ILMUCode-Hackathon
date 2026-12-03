@@ -52,25 +52,45 @@ const fridgeIdSets = (state) => {
   };
 };
 
-// score = 2*fridgeHits + 1*eatFirstHits + 1.5*goalHits + rng()*1.8
-const scoreCandidate = (recipe, state, fridgeIds, eatFirstIds, rng) => {
+// Per-serving protein and menu value (RM) of one recipe under the current scaling.
+const recipeMetrics = (recipe, state) => {
+  let protein = 0;
+  let valueRM = 0;
+  for (const { id, scaledQty } of getScaledIngredients(recipe, state)) {
+    const ing = INGREDIENTS[id];
+    protein += (scaledQty / ing.packQty) * ing.perPack.protein;
+    valueRM += (scaledQty / ing.packQty) * ing.priceRM;
+  }
+  const servings = Math.max(1, state.family);
+  return { proteinPerServing: protein / servings, costPerServing: valueRM / servings };
+};
+
+// score = 2*fridgeHits + 1*eatFirstHits + 1.5*goalHits + 1.2*overlapHits
+//       + protein efficiency + protein per serving - cost per serving + rng()*1.8
+// overlapHits reuses ingredients already chosen for other slots so fewer retail packs are needed.
+const scoreCandidate = (recipe, state, fridgeIds, eatFirstIds, overlapIds, rng) => {
   let fridgeHits = 0;
   let eatFirstHits = 0;
+  let overlapHits = 0;
   for (const item of recipe.ingredients) {
     if (fridgeIds.has(item.id)) {
       fridgeHits += 1;
       if (eatFirstIds.has(item.id)) eatFirstHits += 1;
     }
+    if (overlapIds.has(item.id)) overlapHits += 1;
   }
   const goalHits = recipe.goals.filter((g) => state.goals.includes(g)).length;
-  return 2 * fridgeHits + eatFirstHits + 1.5 * goalHits + rng() * 1.8;
+  const { proteinPerServing, costPerServing } = recipeMetrics(recipe, state);
+  const proteinEfficiency = proteinPerServing / Math.max(costPerServing, 0.5); // g per RM
+  return 2 * fridgeHits + eatFirstHits + 1.5 * goalHits + 1.2 * overlapHits
+    + 0.5 * proteinEfficiency + 0.06 * proteinPerServing - 0.3 * costPerServing + rng() * 1.8;
 };
 
-const bestCandidate = (candidates, state, fridgeIds, eatFirstIds, rng) => {
+const bestCandidate = (candidates, state, fridgeIds, eatFirstIds, overlapIds, rng) => {
   let best = null;
   let bestScore = -Infinity;
   for (const recipe of candidates) {
-    const score = scoreCandidate(recipe, state, fridgeIds, eatFirstIds, rng);
+    const score = scoreCandidate(recipe, state, fridgeIds, eatFirstIds, overlapIds, rng);
     if (score > bestScore) {
       bestScore = score;
       best = recipe;
@@ -79,30 +99,85 @@ const bestCandidate = (candidates, state, fridgeIds, eatFirstIds, rng) => {
   return best;
 };
 
-const pickForSlot = (candidates, used, state, fridgeIds, eatFirstIds, rng) => {
+const pickForSlot = (candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng) => {
   const unused = candidates.filter((r) => !used.has(r.id));
   const pool = unused.length > 0 ? unused : candidates; // repeats only when all candidates are used
-  return bestCandidate(pool, state, fridgeIds, eatFirstIds, rng);
+  return bestCandidate(pool, state, fridgeIds, eatFirstIds, overlapIds, rng);
+};
+
+const menuCheckoutRM = (menu, state) => calculateGroceryList({ ...state, menu }).estCheckoutRM;
+
+// Budget repair: while the pack-rounded checkout exceeds the budget, replace the meal with the
+// highest marginal cost by the cheapest compliant alternative for that slot (higher protein
+// preferred among equally cheap candidates). Stops when no single swap reduces cost further.
+const repairMenuBudget = (menu, state, compliant) => {
+  let checkout = menuCheckoutRM(menu, state);
+  for (let iteration = 0; iteration < 25 && checkout > state.budget + 1e-9; iteration += 1) {
+    const placements = [];
+    for (let dayIdx = 0; dayIdx < menu.length; dayIdx += 1) {
+      for (const slot of SLOTS) {
+        const currentId = menu[dayIdx][slot];
+        if (!currentId) continue;
+        menu[dayIdx][slot] = null;
+        const without = menuCheckoutRM(menu, state);
+        menu[dayIdx][slot] = currentId;
+        placements.push({ dayIdx, slot, currentId, marginalRM: checkout - without });
+      }
+    }
+    placements.sort((a, b) => b.marginalRM - a.marginalRM);
+    let swapped = false;
+    for (const p of placements) {
+      const candidates = compliant.filter((r) => r.slots.includes(p.slot) && r.id !== p.currentId);
+      let best = null;
+      let bestCost = Infinity;
+      let bestProtein = -Infinity;
+      for (const cand of candidates) {
+        menu[p.dayIdx][p.slot] = cand.id;
+        const cost = menuCheckoutRM(menu, state);
+        const protein = recipeMetrics(cand, state).proteinPerServing;
+        if (cost < checkout - 1e-9
+          && (best === null || cost < bestCost - 1e-9
+            || (Math.abs(cost - bestCost) <= 1e-9 && protein > bestProtein))) {
+          best = cand;
+          bestCost = cost;
+          bestProtein = protein;
+        }
+      }
+      menu[p.dayIdx][p.slot] = p.currentId;
+      if (best) {
+        menu[p.dayIdx][p.slot] = best.id;
+        checkout = bestCost;
+        swapped = true;
+        break;
+      }
+    }
+    if (!swapped) break;
+  }
+  return menu;
 };
 
 export function generateMenu(state, rng = Math.random) {
   const compliant = getCompliantRecipes(state);
   const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
   const used = new Set();
+  const overlapIds = new Set();
   const menu = [];
   for (let day = 0; day < state.days; day += 1) {
     const meals = {};
     for (const slot of SLOTS) {
       const candidates = compliant.filter((r) => r.slots.includes(slot));
       const best = candidates.length > 0
-        ? pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, rng)
+        ? pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng)
         : null;
       meals[slot] = best ? best.id : null;
-      if (best) used.add(best.id);
+      if (best) {
+        used.add(best.id);
+        for (const item of best.ingredients) overlapIds.add(item.id);
+      }
     }
     menu.push(meals);
   }
-  return menu;
+  return repairMenuBudget(menu, state, compliant);
 }
 
 export function swapMeal(state, dayIdx, slot, rng = Math.random) {
@@ -114,12 +189,17 @@ export function swapMeal(state, dayIdx, slot, rng = Math.random) {
   if (candidates.length === 0) return nextMenu;
   const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
   const used = new Set();
+  const overlapIds = new Set();
   for (const day of nextMenu) {
     for (const slotKey of SLOTS) {
-      if (day[slotKey]) used.add(day[slotKey]);
+      if (day[slotKey]) {
+        used.add(day[slotKey]);
+        const r = RECIPE_BY_ID.get(day[slotKey]);
+        if (r) for (const item of r.ingredients) overlapIds.add(item.id);
+      }
     }
   }
-  const best = pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, rng);
+  const best = pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng);
   if (best) nextMenu[dayIdx][slot] = best.id;
   return nextMenu;
 }

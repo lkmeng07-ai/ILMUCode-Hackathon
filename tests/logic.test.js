@@ -227,6 +227,26 @@ test('generateMenu fills state.days days with B/L/D and swaps change one slot wi
   assert.ok(filled[0].L, 'swapping an empty slot should fill it');
 });
 
+test('generateMenu stays within budget with reasonable daily protein (4 people, 3 days, RM 300)', () => {
+  // default settings, no fridge items; deterministic rng keeps the scenario reproducible
+  const state = clone({});
+  const menu = generateMenu({ ...state, menu: [] }, rngHi);
+  const grocery = calculateGroceryList({ ...state, menu });
+  assert.ok(grocery.estCheckoutRM <= 300, `estCheckout ${grocery.estCheckoutRM} exceeds the RM 300 budget`);
+  assert.ok(grocery.estCheckoutRM > 0, 'checkout should still buy real groceries');
+  const summary = calculateMenuSummary({ ...state, menu });
+  // ~95-120g observed across seeds; a floor of 60g keeps the menu protein-meaningful
+  assert.ok(summary.perPersonDaily.protein >= 60,
+    `per-person daily protein ${summary.perPersonDaily.protein} is unreasonably low`);
+  // every meal is still filled and compliant under the default profile
+  for (const day of menu) {
+    for (const slot of SLOTS) {
+      assert.ok(day[slot], `slot ${slot} should be filled when affordable recipes exist`);
+      assert.ok(isRecipeCompliant(recipeById(day[slot]), state), `${day[slot]} must be compliant`);
+    }
+  }
+});
+
 test('DISLIKE_MAP constants and grocery-list fields follow SPEC', () => {
   assert.deepEqual(DISLIKE_MAP.no_fish, ['salmon', 'whitefish']);
   assert.deepEqual(DISLIKE_MAP.no_beef, ['leanbeef']);

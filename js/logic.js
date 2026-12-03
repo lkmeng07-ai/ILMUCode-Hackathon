@@ -112,37 +112,104 @@ const sameDayDistinct = (candidates, dayIds) => {
   return distinct.length > 0 ? distinct : candidates;
 };
 
-const menuCheckoutRM = (menu, state) => calculateGroceryList({ ...state, menu }).estCheckoutRM;
+// Menu meals that still count: non-null and compliant under the current state (blocked meals
+// cost 0). Passing a precomputed compliantIds set lets solver loops skip compliance filtering.
+const menuMealIds = (menu, compliantIds) => {
+  const meals = [];
+  for (const day of menu || []) {
+    for (const slot of SLOTS) {
+      const id = day ? day[slot] : null;
+      if (id && compliantIds.has(id)) meals.push(id);
+    }
+  }
+  return meals;
+};
+
+// Cost measure: identical to calculateGroceryList({ ...state, menu }).estCheckoutRM.
+const menuCheckoutRM = (menu, state, compliantIds) => {
+  const ids = compliantIds || new Set(getCompliantRecipes(state).map((r) => r.id));
+  return computeGroceryList(state, menuMealIds(menu, ids)).estCheckoutRM;
+};
+
+// Budget check with the shared 1e-9 tolerance. A missing/NaN budget can never be met.
+const overBudget = (cost, budget) =>
+  typeof budget !== 'number' || !Number.isFinite(budget) || cost > budget + 1e-9;
+
+// Compliant alternatives for one slot, honouring same-day distinctness.
+const slotCandidates = (compliant, menu, dayIdx, slot, excludeId) => {
+  const otherDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => menu[dayIdx][s]).filter(Boolean));
+  const candidates = compliant.filter((r) => r.slots.includes(slot) && r.id !== excludeId);
+  return sameDayDistinct(candidates, otherDayIds);
+};
+
+// Pair-swap candidate cap per slot: the cheapest singles are the most likely half of an
+// improving pair, so a small top slice by single-swap cost keeps the search affordable.
+const PAIR_CANDIDATES = 6;
+
+// Top pair candidates for a placement, cheapest single-swap cost first.
+const pairOptions = (p) =>
+  (p.singleCosts || []).slice().sort((x, y) => x[1] - y[1]).slice(0, PAIR_CANDIDATES).map(([id]) => id);
+
+const findPairSwap = (menu, state, compliantIds, placements, checkout) => {
+  for (let i = 0; i < placements.length; i += 1) {
+    const a = placements[i];
+    const aOptions = pairOptions(a);
+    for (let j = i + 1; j < placements.length; j += 1) {
+      const b = placements[j];
+      const sameDay = a.dayIdx === b.dayIdx;
+      for (const idA of aOptions) {
+        for (const idB of pairOptions(b)) {
+          if (sameDay && idA === idB) continue;
+          menu[a.dayIdx][a.slot] = idA;
+          menu[b.dayIdx][b.slot] = idB;
+          const cost = menuCheckoutRM(menu, state, compliantIds);
+          menu[a.dayIdx][a.slot] = a.currentId;
+          menu[b.dayIdx][b.slot] = b.currentId;
+          if (cost < checkout - 1e-9) {
+            return { changes: [[a.dayIdx, a.slot, idA], [b.dayIdx, b.slot, idB]], cost };
+          }
+        }
+      }
+    }
+  }
+  return null;
+};
 
 // Budget repair: while the pack-rounded checkout exceeds the budget, replace the meal with the
 // highest marginal cost by the cheapest compliant alternative for that slot (higher protein
-// preferred among equally cheap candidates). Stops when no single swap reduces cost further.
+// preferred among equally cheap candidates). When no single swap reduces cost — pack rounding
+// can hide improvements — try two-slot swaps before giving up. Loops until under budget or no
+// improving move exists, with a safety cap of days * 3 slots * 3.
 const repairMenuBudget = (menu, state, compliant) => {
-  let checkout = menuCheckoutRM(menu, state);
-  for (let iteration = 0; iteration < 25 && checkout > state.budget + 1e-9; iteration += 1) {
+  const compliantIds = new Set(compliant.map((r) => r.id));
+  let checkout = menuCheckoutRM(menu, state, compliantIds);
+  const cap = Math.max(1, menu.length * SLOTS.length) * 3;
+  for (let iteration = 0; iteration < cap && overBudget(checkout, state.budget); iteration += 1) {
     const placements = [];
     for (let dayIdx = 0; dayIdx < menu.length; dayIdx += 1) {
       for (const slot of SLOTS) {
         const currentId = menu[dayIdx][slot];
         if (!currentId) continue;
         menu[dayIdx][slot] = null;
-        const without = menuCheckoutRM(menu, state);
+        const without = menuCheckoutRM(menu, state, compliantIds);
         menu[dayIdx][slot] = currentId;
         placements.push({ dayIdx, slot, currentId, marginalRM: checkout - without });
       }
     }
     placements.sort((a, b) => b.marginalRM - a.marginalRM);
-    let swapped = false;
+
+    // Phase 1: best single-slot replacement for the highest-marginal slot that improves.
+    let move = null;
     for (const p of placements) {
-      const otherDayIds = new Set(SLOTS.filter((s) => s !== p.slot).map((s) => menu[p.dayIdx][s]).filter(Boolean));
-      let candidates = compliant.filter((r) => r.slots.includes(p.slot) && r.id !== p.currentId);
-      candidates = sameDayDistinct(candidates, otherDayIds);
+      const candidates = slotCandidates(compliant, menu, p.dayIdx, p.slot, p.currentId);
       let best = null;
       let bestCost = Infinity;
       let bestProtein = -Infinity;
+      const singleCosts = [];
       for (const cand of candidates) {
         menu[p.dayIdx][p.slot] = cand.id;
-        const cost = menuCheckoutRM(menu, state);
+        const cost = menuCheckoutRM(menu, state, compliantIds);
+        singleCosts.push([cand.id, cost]);
         const protein = recipeMetrics(cand, state).proteinPerServing;
         if (cost < checkout - 1e-9
           && (best === null || cost < bestCost - 1e-9
@@ -154,19 +221,36 @@ const repairMenuBudget = (menu, state, compliant) => {
       }
       menu[p.dayIdx][p.slot] = p.currentId;
       if (best) {
-        menu[p.dayIdx][p.slot] = best.id;
-        checkout = bestCost;
-        swapped = true;
+        move = { changes: [[p.dayIdx, p.slot, best.id]], cost: bestCost };
         break;
       }
+      p.singleCosts = singleCosts; // reused to prune the pair-swap search
     }
-    if (!swapped) break;
+
+    // Phase 2: only reached when every placement failed alone, so all have singleCosts.
+    if (!move) move = findPairSwap(menu, state, compliantIds, placements, checkout);
+    if (!move) break;
+    for (const [dayIdx, slot, id] of move.changes) menu[dayIdx][slot] = id;
+    checkout = move.cost;
   }
   return menu;
 };
 
 export function generateMenu(state, rng = Math.random) {
+  return generateMenuWithStatus(state, rng).menu;
+}
+
+// { budgetInfeasible, minBudgetRM } for the best menu found. minBudgetRM is a heuristic
+// upper bound on the true cheapest compliant menu, not a proof of optimality.
+const menuStatus = (menu, state, compliantIds) => {
+  const checkout = menuCheckoutRM(menu, state, compliantIds);
+  const infeasible = overBudget(checkout, state.budget);
+  return { menu, budgetInfeasible: infeasible, minBudgetRM: Math.ceil(checkout) };
+};
+
+export function generateMenuWithStatus(state, rng = Math.random) {
   const compliant = getCompliantRecipes(state);
+  const compliantIds = new Set(compliant.map((r) => r.id));
   const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
   const used = new Set();
   const overlapIds = new Set();
@@ -189,18 +273,114 @@ export function generateMenu(state, rng = Math.random) {
     }
     menu.push(meals);
   }
-  return repairMenuBudget(menu, state, compliant);
+  const scored = repairMenuBudget(menu, state, compliant);
+  let bestMenu = scored;
+  let bestCheckout = menuCheckoutRM(scored, state, compliantIds);
+
+  // Fallback (only when the scored menu is over budget): cheapest-first menu — for each slot
+  // keep the compliant recipe with the lowest full-menu checkout so far, repeating the pass
+  // so later slots can reuse earlier packs. Then repair it; return the cheaper result.
+  if (overBudget(bestCheckout, state.budget)) {
+    let cheapest = Array.from({ length: state.days }, () => ({ B: null, L: null, D: null }));
+    for (let pass = 0; pass < 3; pass += 1) {
+      for (let dayIdx = 0; dayIdx < cheapest.length; dayIdx += 1) {
+        for (const slot of SLOTS) {
+          const candidates = slotCandidates(compliant, cheapest, dayIdx, slot, cheapest[dayIdx][slot]);
+          let pick = null;
+          let pickCost = Infinity;
+          let pickProtein = -Infinity;
+          for (const cand of candidates) {
+            cheapest[dayIdx][slot] = cand.id;
+            const cost = menuCheckoutRM(cheapest, state, compliantIds);
+            const protein = recipeMetrics(cand, state).proteinPerServing;
+            if (cost < pickCost - 1e-9
+              || (Math.abs(cost - pickCost) <= 1e-9 && protein > pickProtein)) {
+              pick = cand;
+              pickCost = cost;
+              pickProtein = protein;
+            }
+          }
+          cheapest[dayIdx][slot] = pick ? pick.id : null; // no candidate: slot stays null (costs 0)
+        }
+      }
+      if (!overBudget(menuCheckoutRM(cheapest, state, compliantIds), state.budget)) break;
+    }
+    cheapest = repairMenuBudget(cheapest, state, compliant);
+    const cheapCheckout = menuCheckoutRM(cheapest, state, compliantIds);
+    if (cheapCheckout < bestCheckout - 1e-9) {
+      bestMenu = cheapest;
+      bestCheckout = cheapCheckout;
+    }
+  }
+  return menuStatus(bestMenu, state, compliantIds);
+}
+
+// Re-validation: repair the existing menu in place (untouched slots stay where possible,
+// highest-marginal-cost meals replaced first via repairMenuBudget). Days added get new slots
+// filled by the same score-based generation logic; days removed are dropped.
+export function ensureMenuWithinBudget(state, rng = Math.random) {
+  const compliant = getCompliantRecipes(state);
+  const compliantIds = new Set(compliant.map((r) => r.id));
+  const menu = (state.menu || []).slice(0, state.days).map((day) => ({ ...day }));
+  const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
+  const used = new Set();
+  const overlapIds = new Set();
+  for (const day of menu) {
+    for (const slot of SLOTS) {
+      if (day[slot] && compliantIds.has(day[slot])) {
+        used.add(day[slot]);
+        const r = RECIPE_BY_ID.get(day[slot]);
+        if (r) for (const item of r.ingredients) overlapIds.add(item.id);
+      }
+    }
+  }
+  while (menu.length < state.days) {
+    const meals = {};
+    const dayIds = new Set();
+    for (const slot of SLOTS) {
+      let candidates = compliant.filter((r) => r.slots.includes(slot));
+      if (candidates.length > 0) candidates = sameDayDistinct(candidates, dayIds);
+      const best = candidates.length > 0
+        ? pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng)
+        : null;
+      meals[slot] = best ? best.id : null;
+      if (best) {
+        used.add(best.id);
+        dayIds.add(best.id);
+        for (const item of best.ingredients) overlapIds.add(item.id);
+      }
+    }
+    menu.push(meals);
+  }
+  const repaired = repairMenuBudget(menu, state, compliant);
+  return menuStatus(repaired, state, compliantIds);
 }
 
 export function swapMeal(state, dayIdx, slot, rng = Math.random) {
+  return swapMealWithStatus(state, dayIdx, slot, rng).menu;
+}
+
+// Swap-specific candidate list: the current recipe is dropped (unless it is the only one)
+// and same-day duplicates are hard-excluded — the swap must never create a duplicate.
+const swapCandidates = (compliant, day, slot, currentId) => {
+  const sameDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => day[s]).filter(Boolean));
+  let candidates = compliant.filter((r) => r.slots.includes(slot));
+  if (candidates.length >= 2) candidates = candidates.filter((r) => r.id !== currentId);
+  return candidates.filter((r) => !sameDayIds.has(r.id));
+};
+
+export function swapMealWithStatus(state, dayIdx, slot, rng = Math.random) {
   const nextMenu = (state.menu || []).map((day) => ({ ...day }));
   if (!nextMenu[dayIdx]) nextMenu[dayIdx] = {};
   const currentId = nextMenu[dayIdx][slot] || null;
-  const sameDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => nextMenu[dayIdx][s]).filter(Boolean));
-  let candidates = getCompliantRecipes(state).filter((r) => r.slots.includes(slot));
-  if (candidates.length >= 2) candidates = candidates.filter((r) => r.id !== currentId);
-  candidates = candidates.filter((r) => !sameDayIds.has(r.id));
-  if (candidates.length === 0) return nextMenu; // no distinct same-day alternative: leave the slot as-is
+  const candidates = swapCandidates(getCompliantRecipes(state), nextMenu[dayIdx], slot, currentId);
+  if (candidates.length === 0) {
+    // no distinct same-day alternative: leave the slot as-is (not a budget block)
+    return { menu: nextMenu, blocked: false };
+  }
+  const compliantIds = new Set(getCompliantRecipes(state).map((r) => r.id));
+  const currentCheckout = menuCheckoutRM(nextMenu, state, compliantIds);
+  const alreadyOver = overBudget(currentCheckout, state.budget);
   const { fridgeIds, eatFirstIds } = fridgeIdSets(state);
   const used = new Set();
   const overlapIds = new Set();
@@ -213,9 +393,21 @@ export function swapMeal(state, dayIdx, slot, rng = Math.random) {
       }
     }
   }
-  const best = pickForSlot(candidates, used, state, fridgeIds, eatFirstIds, overlapIds, rng);
-  if (best) nextMenu[dayIdx][slot] = best.id;
-  return nextMenu;
+  // Prefer high-scoring candidates, but a candidate is only *allowed* if the full-menu
+  // checkout stays within budget (or, when already over, strictly lowers it).
+  const scored = candidates.map((cand) => {
+    nextMenu[dayIdx][slot] = cand.id;
+    return { cand, checkout: menuCheckoutRM(nextMenu, state, compliantIds) };
+  });
+  nextMenu[dayIdx][slot] = currentId;
+  const allowed = scored.filter(({ checkout }) =>
+    alreadyOver ? checkout < currentCheckout - 1e-9 : !overBudget(checkout, state.budget));
+  if (allowed.length === 0) {
+    return { menu: nextMenu, blocked: true };
+  }
+  const best = pickForSlot(allowed.map((s) => s.cand), used, state, fridgeIds, eatFirstIds, overlapIds, rng);
+  nextMenu[dayIdx][slot] = best.id;
+  return { menu: nextMenu, blocked: false };
 }
 
 export function getScaledIngredients(recipe, state) {
@@ -240,9 +432,10 @@ const activeMealIds = (state) => {
   return meals;
 };
 
-export function calculateGroceryList(state) {
+// Grocery math for an explicit list of meal ids (already filtered for compliance by callers).
+const computeGroceryList = (state, mealIds) => {
   const totalNeeded = new Map();
-  for (const id of activeMealIds(state)) {
+  for (const id of mealIds) {
     const recipe = RECIPE_BY_ID.get(id);
     if (!recipe) continue;
     for (const { id: ingId, scaledQty } of getScaledIngredients(recipe, state)) {
@@ -276,6 +469,10 @@ export function calculateGroceryList(state) {
     if (state.inCart && state.inCart[ingId]) inCartRM += costRM;
   }
   return { items, byAisle, estCheckoutRM, inCartRM, remainingRM: estCheckoutRM - inCartRM, menuValueRM };
+};
+
+export function calculateGroceryList(state) {
+  return computeGroceryList(state, activeMealIds(state));
 }
 
 export function calculateMenuSummary(state) {

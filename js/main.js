@@ -2,7 +2,7 @@
 import { loadState, saveState, saveStateDebounced, resetState } from './store.js';
 import { t } from './i18n.js';
 import { renderChrome, renderActiveView, renderCookMode, bindCookEvents, showToast } from './ui.js';
-import { generateMenu, swapMeal, calculateGroceryList } from './logic.js';
+import { generateMenuWithStatus, swapMealWithStatus, ensureMenuWithinBudget, calculateGroceryList } from './logic.js';
 
 const state = loadState();
 
@@ -53,9 +53,9 @@ const handlers = {
   // the active view only — chrome (nav highlight) is unaffected by menu changes (SPEC §5).
   onSwap(dayIdx, slot) {
     const before = state.menu[dayIdx]?.[slot] ?? null;
-    const next = swapMeal(state, dayIdx, slot);
-    if ((next[dayIdx]?.[slot] ?? null) === before) {
-      showToast(t(state.lang, 'alert.noSwapAlternative'));
+    const { menu: next, blocked } = swapMealWithStatus(state, dayIdx, slot);
+    if (blocked || (next[dayIdx]?.[slot] ?? null) === before) {
+      showToast(t(state.lang, blocked ? 'alert.swapBlockedBudget' : 'alert.noSwapAlternative'));
       return;
     }
     state.menu = next;
@@ -64,7 +64,7 @@ const handlers = {
     renderActiveView(state, handlers);
   },
   onRegenerate() {
-    state.menu = generateMenu(state);
+    applyMenuStatus(generateMenuWithStatus(state));
     pruneStaleInCart();
     persist();
     renderActiveView(state, handlers);
@@ -83,9 +83,12 @@ const handlers = {
     renderCook();
   },
   // Fridge CRUD: entries keep { uid, id, qty, status } so logic.js and Menu pills read `id` (SPEC §4.3, §5).
+  // Stock changes move the checkout, so the menu is re-validated against the budget after every
+  // add/delete (qty/status edits re-validate on the next view render to keep the focused input).
   onFridgeAdd({ id, qty, status }) {
     const uid = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     state.fridge.push({ uid, id, qty, status });
+    if (state.menu.length > 0) applyMenuStatus(ensureMenuWithinBudget(state));
     persist();
     renderActiveView(state, handlers);
   },
@@ -104,6 +107,7 @@ const handlers = {
   },
   onFridgeDelete(uid) {
     state.fridge = state.fridge.filter((f) => f.uid !== uid);
+    if (state.menu.length > 0) applyMenuStatus(ensureMenuWithinBudget(state));
     persist();
     renderActiveView(state, handlers);
   },
@@ -116,6 +120,13 @@ const handlers = {
     renderActiveView(state, handlers);
   },
 };
+
+// Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.
+function applyMenuStatus({ menu, budgetInfeasible, minBudgetRM }) {
+  state.menu = menu;
+  state.budgetInfeasible = budgetInfeasible;
+  state.minBudgetRM = minBudgetRM;
+}
 
 function persist() {
   if (saveState(state) === false) showToast(t(state.lang, 'alert.storageError'));

@@ -25,6 +25,10 @@ function getDefaultState() {
     menu: [],
     fridge: [],
     inCart: {},
+    // Derived by the budget solver (generateMenuWithStatus/ensureMenuWithinBudget); persisted
+    // alongside the menu so a reload keeps the infeasible notice until the menu is regenerated.
+    budgetInfeasible: false,
+    minBudgetRM: null,
   };
 }
 
@@ -45,6 +49,10 @@ function coerceState(saved) {
   }
   if (saved.inCart && typeof saved.inCart === 'object' && !Array.isArray(saved.inCart)) {
     base.inCart = saved.inCart;
+  }
+  if (typeof saved.budgetInfeasible === 'boolean') base.budgetInfeasible = saved.budgetInfeasible;
+  if (typeof saved.minBudgetRM === 'number' && Number.isFinite(saved.minBudgetRM)) {
+    base.minBudgetRM = saved.minBudgetRM;
   }
   return base;
 }

@@ -405,6 +405,11 @@ export const I18N = {
     "zh": "超出预算 RM {amount}",
     "bm": "Melebihi bajet sebanyak RM {amount}"
   },
+  "menu.summary.budgetInfeasible": {
+    "en": "Your budget is too low for {days} days. Minimum needed: about RM {amount}.",
+    "zh": "您的预算不够 {days} 天的采购。最低大约需要 RM {amount}。",
+    "bm": "Bajet anda terlalu rendah untuk {days} hari. Minimum diperlukan: lebih kurang RM {amount}."
+  },
   "menu.summary.dailyAvg": {
     "en": "Per-Person Daily Avg",
     "zh": "人均每日营养均值",
@@ -704,6 +709,11 @@ export const I18N = {
     "en": "No other compliant recipe is available for this meal slot.",
     "zh": "该餐次没有其他符合条件的替代食谱。",
     "bm": "Tiada resipi lain yang sesuai untuk waktu makan ini."
+  },
+  "alert.swapBlockedBudget": {
+    "en": "No swap fits your budget.",
+    "zh": "没有符合预算的替换方案。",
+    "bm": "Tiada pertukaran yang sesuai dengan bajet anda."
   },
   "alert.storageError": {
     "en": "Unable to save to browser storage. Changes will only last for this session.",

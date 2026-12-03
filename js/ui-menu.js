@@ -15,8 +15,13 @@ function renderSummaryCard(state, lang) {
   const proteinValue = state.highProtein
     ? t(lang, 'menu.summary.proteinBreakdown', { base: fmt(d.baseProtein), added: fmt(d.addedProtein) })
     : `${fmt(d.protein)}g`;
-  const budgetBadge = s.budgetRemainingRM < 0
+  // The badge only marks a menu the solver could not fit in budget (see main.js re-validation).
+  const budgetBadge = state.budgetInfeasible
     ? `<span class="badge warning">${escapeHtml(t(lang, 'menu.summary.overBudget', { amount: fmt(Math.abs(s.budgetRemainingRM)) }))}</span>`
+    : '';
+  const infeasibleMsg = state.budgetInfeasible
+    ? `<p class="muted small">${escapeHtml(t(lang, 'menu.summary.budgetInfeasible',
+      { days: state.days, amount: state.minBudgetRM ?? fmt(s.estCheckoutRM) }))}</p>`
     : '';
   return `<section class="card" aria-label="${escapeHtml(t(lang, 'menu.title'))}">
     <div class="menu-summary-row">
@@ -27,6 +32,7 @@ function renderSummaryCard(state, lang) {
       <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.budgetRemaining'))}</span>
         <strong>${rm(s.budgetRemainingRM)}</strong> ${budgetBadge}</div>
     </div>
+    ${infeasibleMsg}
     <h3 class="muted">${escapeHtml(t(lang, 'menu.summary.dailyAvg'))}</h3>
     <div class="menu-summary-row">
       <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.kcal'))}</span>

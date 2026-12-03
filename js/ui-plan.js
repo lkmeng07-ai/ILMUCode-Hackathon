@@ -2,7 +2,11 @@
 // in place; the form is never re-rendered while typing or dragging a slider.
 import { t } from './i18n.js';
 import { escapeHtml, showToast } from './ui.js';
-import { getCompliantRecipes, generateMenu, calculateGroceryList } from './logic.js';
+import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList } from './logic.js';
+
+// Fields whose changes move the checkout or the compliant pool: re-validate the existing menu
+// (days growth is filled by the same generation logic inside ensureMenuWithinBudget).
+const REVALIDATE_SLIDERS = new Set(['days', 'family', 'budget', 'proteinMult']);
 
 const ALLERGENS = ['seafood', 'dairy', 'eggs', 'soy', 'sesame', 'gluten', 'beef', 'spicy'];
 const CUISINES = ['C', 'W', 'K', 'J', 'H'];
@@ -133,8 +137,15 @@ function bindPlanEvents(container, state, handlers) {
     }
   });
 
+  // Slider drags update the readout live (input, above) but the menu is re-validated once,
+  // on release (change) — days/family/budget/proteinMult all move the checkout.
   container.addEventListener('change', (e) => {
     const input = e.target;
+    const sliderKey = input.dataset.slider;
+    if (sliderKey && REVALIDATE_SLIDERS.has(sliderKey) && state.menu.length > 0) {
+      applyMenuStatus(state, ensureMenuWithinBudget(state));
+      save();
+    }
     const update = (arr, id, present) => {
       const i = arr.indexOf(id);
       if (present && i === -1) arr.push(id);
@@ -144,7 +155,10 @@ function bindPlanEvents(container, state, handlers) {
     if (input.dataset.allergen) { update(state.allergens, input.dataset.allergen, input.checked); touched = true; }
     if (input.dataset.goal) { update(state.goals, input.dataset.goal, input.checked); touched = true; }
     if (input.dataset.toggle === 'highProtein') { state.highProtein = input.checked; touched = true; }
-    if (touched) { save(); updateCounter(state); }
+    if (touched) {
+      if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
+      save(); updateCounter(state);
+    }
   });
 
   container.addEventListener('click', (e) => {
@@ -157,6 +171,7 @@ function bindPlanEvents(container, state, handlers) {
       const i = state.cuisines.indexOf(id);
       if (i === -1) state.cuisines.push(id); else state.cuisines.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
+      if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
       save(); updateCounter(state);
       return;
     }
@@ -167,6 +182,7 @@ function bindPlanEvents(container, state, handlers) {
       const i = member.dislikes.indexOf(id);
       if (i === -1) member.dislikes.push(id); else member.dislikes.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
+      if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
       save(); updateCounter(state);
       return;
     }
@@ -183,7 +199,7 @@ function bindPlanEvents(container, state, handlers) {
       return;
     }
     if (button.dataset.action === 'generate') {
-      state.menu = generateMenu(state);
+      applyMenuStatus(state, generateMenuWithStatus(state));
       pruneStaleInCart(state);
       state.activeTab = 'menu';
       save();
@@ -191,6 +207,13 @@ function bindPlanEvents(container, state, handlers) {
       handlers.onTabChange('menu');
     }
   });
+}
+
+// Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.
+function applyMenuStatus(state, { menu, budgetInfeasible, minBudgetRM }) {
+  state.menu = menu;
+  state.budgetInfeasible = budgetInfeasible;
+  state.minBudgetRM = minBudgetRM;
 }
 
 // Regeneration removes inCart keys no longer present in the grocery list (SPEC §5 State Cleanup).

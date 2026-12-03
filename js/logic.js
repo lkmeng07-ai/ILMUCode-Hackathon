@@ -136,10 +136,11 @@ const overBudget = (cost, budget) =>
   typeof budget !== 'number' || !Number.isFinite(budget) || cost > budget + 1e-9;
 
 // Compliant alternatives for one slot, honouring same-day distinctness.
-const slotCandidates = (compliant, menu, dayIdx, slot, excludeId) => {
+const slotCandidates = (compliant, menu, dayIdx, slot, excludeId, relaxDistinct = false) => {
   const otherDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => menu[dayIdx][s]).filter(Boolean));
-  const candidates = compliant.filter((r) => r.slots.includes(slot) && r.id !== excludeId);
-  return sameDayDistinct(candidates, otherDayIds);
+  let candidates = compliant.filter((r) => r.slots.includes(slot) && r.id !== excludeId);
+  if (!relaxDistinct) candidates = sameDayDistinct(candidates, otherDayIds);
+  return candidates;
 };
 
 // Pair-swap candidate cap per slot: the cheapest singles are the most likely half of an
@@ -175,12 +176,10 @@ const findPairSwap = (menu, state, compliantIds, placements, checkout) => {
   return null;
 };
 
-// Budget repair: while the pack-rounded checkout exceeds the budget, replace the meal with the
-// highest marginal cost by the cheapest compliant alternative for that slot (higher protein
-// preferred among equally cheap candidates). When no single swap reduces cost — pack rounding
-// can hide improvements — try two-slot swaps before giving up. Loops until under budget or no
-// improving move exists, with a safety cap of days * 3 slots * 3.
-const repairMenuBudget = (menu, state, compliant) => {
+// improving move exists, with a safety cap of days * 3 slots * 3. If that still exceeds the
+// budget, one final pass relaxes same-day distinctness (a cheap dish may repeat across
+// lunch/dinner) so tight budgets succeed whenever mathematically possible.
+const repairMenuBudgetOnce = (menu, state, compliant, relaxDistinct) => {
   const compliantIds = new Set(compliant.map((r) => r.id));
   let checkout = menuCheckoutRM(menu, state, compliantIds);
   const cap = Math.max(1, menu.length * SLOTS.length) * 3;
@@ -201,7 +200,7 @@ const repairMenuBudget = (menu, state, compliant) => {
     // Phase 1: best single-slot replacement for the highest-marginal slot that improves.
     let move = null;
     for (const p of placements) {
-      const candidates = slotCandidates(compliant, menu, p.dayIdx, p.slot, p.currentId);
+      const candidates = slotCandidates(compliant, menu, p.dayIdx, p.slot, p.currentId, relaxDistinct);
       let best = null;
       let bestCost = Infinity;
       let bestProtein = -Infinity;
@@ -234,6 +233,15 @@ const repairMenuBudget = (menu, state, compliant) => {
     checkout = move.cost;
   }
   return menu;
+};
+
+export const repairMenuBudget = (menu, state, compliant) => {
+  const repaired = repairMenuBudgetOnce(menu, state, compliant, false);
+  if (!overBudget(menuCheckoutRM(repaired, state, new Set(compliant.map((r) => r.id))), state.budget)) {
+    return repaired;
+  }
+  // Last resort: allow same-day repeats so a cheap dish can fill both lunch and dinner.
+  return repairMenuBudgetOnce(repaired, state, compliant, true);
 };
 
 export function generateMenu(state, rng = Math.random) {

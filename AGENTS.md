@@ -1,0 +1,11 @@
+# AGENTS.md — Serene Pantry
+- **Source of truth:** `SPEC_v2.md` overrides all other docs. Do not build items marked "Later".
+- **Stack:** Static HTML, CSS, vanilla JS (ES modules). No frameworks, bundlers, CDN scripts, or `npm install`.
+- **Files:** `index.html`, `css/styles.css`, `js/{data,i18n,logic,store,ui,main}.js`, `tests/logic.test.js`, `package.json` (`{"type":"module"}`).
+- **Purity & Storage:** `js/logic.js` has zero DOM/`localStorage` calls. Persist state only via `js/store.js` under `serenePantry_v1`.
+- **Hard Rules:** Default language is `en`; every visible string needs `en|zh|bm`. Never relax allergen or dislike filters.
+- **UI & Security:** Escape all user text before HTML injection. Mobile-first (`360px`), tap targets `>= 44px`, never re-render focused inputs.
+- **Scope Guard:** Core only: Plan, Menu (with Swap), Fridge CRUD, Groceries (with fridge deduction + Copy), Cook Mode.
+- **Tests:** Run `node --test` after logic or i18n edits; never weaken tests to pass.
+- **Context Discipline:** Read only files needed for the current step. Edit targeted functions; never reprint unchanged files.
+- **Git & Compliance:** Make small descriptive commits (no squash/force-push). Never commit secrets, API keys, or personal data.

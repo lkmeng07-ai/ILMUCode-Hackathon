@@ -1,0 +1,65 @@
+# Serene Pantry — Build Checklist
+
+Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
+
+## Phase 0 — Repo Setup
+- [x] `git init`, `.gitignore`, `package.json` (`{"type":"module"}`)
+- [x] Validate `recipes.json` (18 recipes, ids r1..r18) and `i18n.json` (JSON object)
+- [x] Initial commit
+
+## Phase 1A — Data Layer
+- [ ] `js/data.js`: export `INGREDIENTS` (33 items) and `RECIPES` (18 items, r1..r18) with `{en,zh,bm}` names
+- [ ] Verify ingredient ids, aisles (P/M/C/D/S), packQty, priceRM, allergens, macros match SPEC §6
+- [ ] Verify recipe ids, cuisines, slots, prep+cook, goals, per-person amounts match SPEC §7
+
+## Phase 1B — i18n & State
+- [ ] `js/i18n.js`: all strings with `{en,zh,bm}`, default `en`, switcher helper
+- [ ] `js/store.js`: `localStorage` key `serenePantry_v1` in try/catch, deep-merge with `DEFAULT_STATE`
+- [ ] Every visible string resolves from `js/i18n.js` or `js/data.js` — no hardcoded text
+
+## Phase 2A — Pure Logic
+- [ ] `js/logic.js`: zero DOM / `localStorage`; injectable `rng`
+- [ ] `getCompliantRecipes(state)` — allergens + dislike-map + cuisine filters, zero fallbacks
+- [ ] `generateMenu(state, rng)` — score `2*fridgeHits + 1*eatFirstHits + 1.5*goalHits + rng()*1.8`
+- [ ] `swapMeal(state, dayIdx, slot, rng)` — excludes current recipeId when >= 2 candidates
+- [ ] `getScaledIngredients(recipe, state)` — high-protein factor 1.35–1.95 on `PROTEIN_SCALE_IDS`
+- [ ] `calculateMenuSummary(state)` — nutrition per person/day, base + added protein
+- [ ] `calculateGroceryList(state)` — global fridge deduction, float guard, packs & cost
+- [ ] `tests/logic.test.js`; run `node --test` — all green
+
+## Phase 2B — UI Shell
+- [ ] `index.html` + `css/styles.css` + `js/ui.js` + `js/main.js` skeletons
+- [ ] Sidebar (desktop >=768px) / top bar + bottom nav (mobile <768px), 4 tabs
+- [ ] Mobile-first at 360px; tap targets >= 44px; visible `:focus-visible` outlines
+- [ ] `escapeHtml()` on all user-entered text; never re-render focused inputs
+- [ ] Language switcher (EN | 中文 | BM) always reachable
+
+## Phase 3A — Plan & Menu Views
+- [ ] Plan: all inputs with SPEC defaults + disclaimers (protein, allergens)
+- [ ] Allergen checkboxes, cuisine chips (5 on), goal checkboxes, member CRUD with dislike chips
+- [ ] Live counter "N of 18 recipes allowed"; Generate Menu CTA
+- [ ] Menu: summary card (value, checkout, budget remaining w/ warning, per-person averages)
+- [ ] Day/slot cards with emoji, time, fridge pills, Swap and Cook buttons
+- [ ] Empty-slot warning card + blocked-meal handling
+
+## Phase 3B — Fridge & Groceries Views
+- [ ] Fridge: add form (33-ingredient select, qty > 0, status), list with inline edit + delete
+- [ ] Groceries: only `shortfall > 0`, grouped by aisle, "Fridge -Xg" badges, header totals
+- [ ] Copy List button via `navigator.clipboard.writeText` with toast
+- [ ] Jaya Grocer disclaimer
+- [ ] In-cart checkboxes; stale `inCart` keys cleaned on regenerate/swap
+
+## Phase 4A — Cook Mode
+- [ ] Full-screen overlay: name, language switcher, close, progress bar, prev/next, step jump 1–4
+- [ ] Typography >= 20px; collapsible Ingredients drawer (scaled to family + highProtein) + tools
+
+## Phase 4B — Polish & Hardening
+- [ ] Reset flow with `window.confirm()` → `DEFAULT_STATE`
+- [ ] Blocked meals excluded from groceries and nutrition
+- [ ] Edge cases: 1 day/1 person, max ranges, no compliant recipes
+- [ ] Full pass: no hardcoded strings, no relaxed filters, no re-rendered focused inputs
+
+## Phase 5 — Release
+- [ ] `node --test` green; manual pass on 360px viewport
+- [ ] `README.md` (deploy to GitHub Pages, relative paths)
+- [ ] Final commit; deploy

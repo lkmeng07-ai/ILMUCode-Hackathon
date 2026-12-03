@@ -1,0 +1,198 @@
+// js/ui-plan.js — Plan view (SPEC_v2.md §4.1). Focus rule: input events update state + readouts
+// in place; the form is never re-rendered while typing or dragging a slider.
+import { t } from './i18n.js';
+import { escapeHtml, showToast } from './ui.js';
+import { getCompliantRecipes, generateMenu, calculateGroceryList } from './logic.js';
+
+const ALLERGENS = ['seafood', 'dairy', 'eggs', 'soy', 'sesame', 'gluten', 'beef', 'spicy'];
+const CUISINES = ['C', 'W', 'K', 'J', 'H'];
+const GOALS = ['P', 'G', 'S', 'W', 'T'];
+const DISLIKES = ['no_spicy', 'no_mushroom', 'no_beef', 'no_fish', 'no_tofu'];
+const TOTAL_RECIPES = 18;
+
+const SLIDERS = [
+  { key: 'days', min: 1, max: 7, step: 1, i18n: 'plan.days' },
+  { key: 'family', min: 1, max: 8, step: 1, i18n: 'plan.family' },
+  { key: 'budget', min: 50, max: 1500, step: 10, i18n: 'plan.budget' },
+  { key: 'weight', min: 20, max: 150, step: 1, i18n: 'plan.weight' },
+  { key: 'proteinMult', min: 1.2, max: 2.2, step: 0.1, i18n: 'plan.proteinTarget' },
+];
+
+const checkRow = (type, id, checked, label) =>
+  `<label class="checkbox"><input type="checkbox" data-${type}="${id}" ${checked ? 'checked' : ''}>
+    <span>${escapeHtml(label)}</span></label>`;
+
+const memberRow = (m, lang) => `
+  <li class="card member" data-member="${escapeHtml(m.id)}">
+    <label class="field"><span>${t(lang, 'plan.memberNameLabel')}</span>
+      <input type="text" data-member-name value="${escapeHtml(m.name)}"
+        placeholder="${t(lang, 'plan.memberNamePlaceholder')}"></label>
+    <div class="chip-row" role="group">
+      ${DISLIKES.map((d) =>
+        `<button type="button" class="chip" data-member-dislike="${d}"
+          aria-pressed="${m.dislikes.includes(d)}">${t(lang, `preference.${d}`)}</button>`).join('')}
+    </div>
+    <label class="field"><span>${t(lang, 'plan.memberNoteLabel')}</span>
+      <input type="text" data-member-note value="${escapeHtml(m.note)}"
+        placeholder="${t(lang, 'plan.memberNotePlaceholder')}"></label>
+    <button type="button" class="secondary" data-action="removeMember">${t(lang, 'plan.btn.removeMember')}</button>
+  </li>`;
+
+export function renderPlanView(container, state, handlers) {
+  const lang = state.lang;
+  container.innerHTML = `
+  <section id="plan-view" class="view">
+    <header><h2>${t(lang, 'plan.title')}</h2><p class="muted">${t(lang, 'plan.subtitle')}</p></header>
+
+    <div class="card">
+      ${SLIDERS.map((s) => `
+        <label class="field"><span>${t(lang, s.i18n)}</span>
+          <span class="readout" data-readout="${s.key}">${state[s.key]}</span>
+          <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${state[s.key]}" data-slider="${s.key}"></label>`).join('')}
+      <label class="checkbox"><input type="checkbox" data-toggle="highProtein" ${state.highProtein ? 'checked' : ''}>
+        <span>${t(lang, 'plan.highProtein')}</span></label>
+      <p class="muted small">${t(lang, 'plan.highProteinHint')}</p>
+      <p class="muted small">${t(lang, 'disclaimer.protein')}</p>
+    </div>
+
+    <div class="card">
+      <h3>${t(lang, 'plan.allergensTitle')}</h3>
+      <div class="chip-row">${ALLERGENS.map((a) => checkRow('allergen', a, state.allergens.includes(a), t(lang, `allergen.${a}`))).join('')}</div>
+      <p class="muted small">${t(lang, 'disclaimer.allergen')}</p>
+    </div>
+
+    <div class="card">
+      <h3>${t(lang, 'plan.cuisinesTitle')}</h3>
+      <div class="chip-row" role="group">
+        ${CUISINES.map((c) =>
+          `<button type="button" class="chip" data-cuisine="${c}"
+            aria-pressed="${state.cuisines.includes(c)}">${t(lang, `cuisine.${c}`)}</button>`).join('')}
+      </div>
+      <p class="muted small">${t(lang, 'plan.cuisinesHint')}</p>
+    </div>
+
+    <div class="card">
+      <h3>${t(lang, 'plan.goalsTitle')}</h3>
+      <div class="chip-row">${GOALS.map((g) => checkRow('goal', g, state.goals.includes(g), t(lang, `goal.${g}`))).join('')}</div>
+    </div>
+
+    <div class="card">
+      <h3>${t(lang, 'plan.membersTitle')}</h3>
+      <ul class="member-list">${state.members.map((m) => memberRow(m, lang)).join('')}</ul>
+      <button type="button" class="secondary" data-action="addMember">${t(lang, 'plan.btn.addMember')}</button>
+    </div>
+
+    <div class="card plan-footer">
+      <p id="plan-recipe-count" class="badge" aria-live="polite">${t(lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: TOTAL_RECIPES })}</p>
+      <button type="button" class="primary" data-action="generate">${t(lang, 'plan.btn.generate')}</button>
+    </div>
+  </section>`;
+
+  bindPlanEvents(container, state, handlers);
+}
+
+function updateCounter(state) {
+  const el = document.getElementById('plan-recipe-count');
+  if (!el) return;
+  el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: TOTAL_RECIPES });
+}
+
+function bindPlanEvents(container, state, handlers) {
+  const save = () => {
+    if (saveStateSafe(state) === false && handlers.onSaveError) handlers.onSaveError();
+  };
+
+  container.addEventListener('input', (e) => {
+    const input = e.target;
+    const sliderKey = input.dataset.slider;
+    const memberId = input.closest('[data-member]')?.dataset.member;
+    if (sliderKey) {
+      state[sliderKey] = Number(input.value);
+      const readout = container.querySelector(`[data-readout="${sliderKey}"]`);
+      if (readout) readout.textContent = input.value;
+      save();
+      return;
+    }
+    if (memberId && input.dataset.memberName !== undefined) {
+      const member = state.members.find((m) => m.id === memberId);
+      if (member) { member.name = input.value; save(); }
+      return;
+    }
+    if (memberId && input.dataset.memberNote !== undefined) {
+      const member = state.members.find((m) => m.id === memberId);
+      if (member) { member.note = input.value; save(); }
+    }
+  });
+
+  container.addEventListener('change', (e) => {
+    const input = e.target;
+    const update = (arr, id, present) => {
+      const i = arr.indexOf(id);
+      if (present && i === -1) arr.push(id);
+      if (!present && i !== -1) arr.splice(i, 1);
+    };
+    let touched = false;
+    if (input.dataset.allergen) { update(state.allergens, input.dataset.allergen, input.checked); touched = true; }
+    if (input.dataset.goal) { update(state.goals, input.dataset.goal, input.checked); touched = true; }
+    if (input.dataset.toggle === 'highProtein') { state.highProtein = input.checked; touched = true; }
+    if (touched) { save(); updateCounter(state); }
+  });
+
+  container.addEventListener('click', (e) => {
+    const button = e.target.closest('button');
+    if (!button) return;
+    const memberId = button.closest('[data-member]')?.dataset.member;
+
+    if (button.dataset.cuisine) {
+      const id = button.dataset.cuisine;
+      const i = state.cuisines.indexOf(id);
+      if (i === -1) state.cuisines.push(id); else state.cuisines.splice(i, 1);
+      button.setAttribute('aria-pressed', String(i === -1));
+      save(); updateCounter(state);
+      return;
+    }
+    if (button.dataset.memberDislike && memberId) {
+      const member = state.members.find((m) => m.id === memberId);
+      if (!member) return;
+      const id = button.dataset.memberDislike;
+      const i = member.dislikes.indexOf(id);
+      if (i === -1) member.dislikes.push(id); else member.dislikes.splice(i, 1);
+      button.setAttribute('aria-pressed', String(i === -1));
+      save(); updateCounter(state);
+      return;
+    }
+    if (button.dataset.action === 'addMember') {
+      state.members.push({ id: `m${Date.now()}`, name: '', dislikes: [], note: '' });
+      save(); renderPlanView(container, state, handlers);
+      const last = container.querySelector('.member-list li:last-child [data-member-name]');
+      last?.focus();
+      return;
+    }
+    if (button.dataset.action === 'removeMember' && memberId) {
+      state.members = state.members.filter((m) => m.id !== memberId);
+      save(); renderPlanView(container, state, handlers);
+      return;
+    }
+    if (button.dataset.action === 'generate') {
+      state.menu = generateMenu(state);
+      pruneStaleInCart(state);
+      state.activeTab = 'menu';
+      save();
+      showToast(t(state.lang, 'alert.menuGenerated'));
+      handlers.onTabChange('menu');
+    }
+  });
+}
+
+// Regeneration removes inCart keys no longer present in the grocery list (SPEC §5 State Cleanup).
+function pruneStaleInCart(state) {
+  const { items } = calculateGroceryList(state);
+  const valid = new Set(items.map((i) => i.id));
+  for (const key of Object.keys(state.inCart)) {
+    if (!valid.has(key)) delete state.inCart[key];
+  }
+}
+
+// Guard so a missing store import in browser still surfaces rather than silently passing.
+import { saveState } from './store.js';
+const saveStateSafe = (state) => saveState(state);

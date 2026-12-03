@@ -32,7 +32,7 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - 2026-12-03: Phase 2A done — `node --test` green (16/16, incl. data tests).
 
 ## Phase 2B — UI Shell
-- [ ] `index.html` + `css/styles.css` + `js/ui.js` + `js/main.js` skeletons
+- [x] `index.html` + `css/styles.css` + `js/ui.js` + `js/main.js` skeletons
 - [ ] Sidebar (desktop >=768px) / top bar + bottom nav (mobile <768px), 4 tabs
 - [ ] Mobile-first at 360px; tap targets >= 44px; visible `:focus-visible` outlines
 - [ ] `escapeHtml()` on all user-entered text; never re-render focused inputs

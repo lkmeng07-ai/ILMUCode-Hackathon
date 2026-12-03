@@ -93,9 +93,22 @@ a:focus-visible, [tabindex]:focus-visible {
   border-radius: 999px;
   padding: 0 16px;
   background: var(--cards);
+  color: var(--ink);
   cursor: pointer;
 }
 .chip[aria-pressed="true"] { background: var(--cream); border-color: var(--ink); }
+
+/* Action rows: equal-width buttons for predictable, standardized tap targets. */
+.meal-actions, .cook-footer, .lang-row, .chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.meal-actions button, .cook-footer button {
+  flex: 1 1 120px;
+  padding: 12px 16px;
+  text-align: center;
+}
 
 .badge {
   display: inline-flex;

@@ -80,8 +80,13 @@ function bindFridgeEvents(container, state, handlers) {
     });
   }
 
-  // Focus rule: qty edits persist directly — the focused input is never re-rendered.
-  container.addEventListener('input', (e) => {
+  // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
+  // The form submit listener stays per-render because the form element is recreated.
+  if (container.dataset.fridgeBound !== '1') {
+    container.dataset.fridgeBound = '1';
+
+    // Focus rule: qty edits persist directly — the focused input is never re-rendered.
+    container.addEventListener('input', (e) => {
     if (!e.target.matches('[data-qty]')) return;
     const row = e.target.closest('[data-uid]');
     if (!row) return;
@@ -111,6 +116,7 @@ function bindFridgeEvents(container, state, handlers) {
     const row = button.closest('[data-uid]');
     if (row) handlers.onFridgeDelete(row.dataset.uid);
   });
+  }
 }
 
 export function renderFridgeView(container, state, handlers) {

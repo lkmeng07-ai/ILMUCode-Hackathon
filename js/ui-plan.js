@@ -98,6 +98,10 @@ function updateCounter(state) {
 }
 
 function bindPlanEvents(container, state, handlers) {
+  // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
+  if (container.dataset.planBound === '1') return;
+  container.dataset.planBound = '1';
+
   const save = () => {
     if (saveStateSafe(state) === false && handlers.onSaveError) handlers.onSaveError();
   };

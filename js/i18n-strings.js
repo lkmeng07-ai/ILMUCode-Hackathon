@@ -235,6 +235,31 @@ export const I18N = {
     "zh": "辛辣",
     "bm": "Pedas"
   },
+  "member.Dad": {
+    "en": "Dad",
+    "zh": "爸爸",
+    "bm": "Ayah"
+  },
+  "member.Mum": {
+    "en": "Mum",
+    "zh": "妈妈",
+    "bm": "Ibu"
+  },
+  "member.Child": {
+    "en": "Child",
+    "zh": "孩子",
+    "bm": "Anak"
+  },
+  "member.Kakak": {
+    "en": "Kakak",
+    "zh": "姐姐",
+    "bm": "Kakak"
+  },
+  "note.Cooks 3 meals": {
+    "en": "Cooks 3 meals",
+    "zh": "负责三餐",
+    "bm": "Memasak 3 hidangan"
+  },
   "preference.no_spicy": {
     "en": "No Spicy",
     "zh": "不吃辣",

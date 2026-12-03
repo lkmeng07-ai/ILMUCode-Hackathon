@@ -1,4 +1,4 @@
-# Serene Pantry · 拺味集
+# Serene Pantry · 拾味集
 
 A mobile-first meal planner for Malaysian households: generate a compliant weekly
 menu, let your fridge stock reduce the grocery list, and cook step by step in
@@ -15,9 +15,8 @@ ingredient packs and prices.
 
 ## Target users
 
-- Busy home cooks planning 1–7 days of meals for 1–8 people
-- Families with mixed dietary restrictions (allergies, no-spicy, no-beef, etc.)
-- Anyone who shops by pack sizes and wants a buy-only list with cost estimates
+A busy Malaysian home cook planning meals for a multigenerational household with
+mixed allergies, dislikes, a budget, and a fridge to keep track of.
 
 ## Core features
 

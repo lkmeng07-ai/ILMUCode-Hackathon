@@ -22,10 +22,17 @@ const checkRow = (type, id, checked, label) =>
   `<label class="checkbox"><input type="checkbox" data-${type}="${id}" ${checked ? 'checked' : ''}>
     <span>${escapeHtml(label)}</span></label>`;
 
+const DEFAULT_NAMES = ['Dad', 'Mum', 'Child', 'Kakak'];
+const DEFAULT_NOTES = ['Cooks 3 meals'];
+const displayMemberName = (name, lang) =>
+  DEFAULT_NAMES.includes(name) ? t(lang, `member.${name}`) : name;
+const displayMemberNote = (note, lang) =>
+  DEFAULT_NOTES.includes(note) ? t(lang, `note.${note}`) : note;
+
 const memberRow = (m, lang) => `
   <li class="card member" data-member="${escapeHtml(m.id)}">
     <label class="field"><span>${t(lang, 'plan.memberNameLabel')}</span>
-      <input type="text" data-member-name value="${escapeHtml(m.name)}"
+      <input type="text" data-member-name value="${escapeHtml(displayMemberName(m.name, lang))}"
         placeholder="${t(lang, 'plan.memberNamePlaceholder')}"></label>
     <div class="chip-row" role="group">
       ${DISLIKES.map((d) =>
@@ -33,7 +40,7 @@ const memberRow = (m, lang) => `
           aria-pressed="${m.dislikes.includes(d)}">${t(lang, `preference.${d}`)}</button>`).join('')}
     </div>
     <label class="field"><span>${t(lang, 'plan.memberNoteLabel')}</span>
-      <input type="text" data-member-note value="${escapeHtml(m.note)}"
+      <input type="text" data-member-note value="${escapeHtml(displayMemberNote(m.note, lang))}"
         placeholder="${t(lang, 'plan.memberNotePlaceholder')}"></label>
     <button type="button" class="secondary" data-action="removeMember">${t(lang, 'plan.btn.removeMember')}</button>
   </li>`;

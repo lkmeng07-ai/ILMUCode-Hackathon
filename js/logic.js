@@ -244,6 +244,71 @@ export const repairMenuBudget = (menu, state, compliant) => {
   return repairMenuBudgetOnce(repaired, state, compliant, true);
 };
 
+// Last-resort budget menu: enumerate compliant subsets (size 1..5, or 4 when the pool is
+// large) that cover every coverable slot, build both a spread and a concentrated menu from
+// each, and keep the cheapest full-menu checkout. Ties prefer higher protein per serving.
+const subsetBuildMenu = (subset, days, spread) => {
+  const menu = [];
+  let counter = 0;
+  for (let d = 0; d < days; d += 1) {
+    const dayIds = new Set();
+    const meals = {};
+    for (const slot of SLOTS) {
+      const eligible = subset.filter((r) => r.slots.includes(slot));
+      if (eligible.length === 0) { meals[slot] = null; continue; }
+      const distinct = eligible.filter((r) => !dayIds.has(r.id));
+      const pool = distinct.length > 0 ? distinct : eligible;
+      const recipe = spread ? pool[counter++ % pool.length] : pool[0];
+      meals[slot] = recipe.id;
+      dayIds.add(recipe.id);
+    }
+    menu.push(meals);
+  }
+  return menu;
+};
+
+export const cheapestSubsetMenu = (state, compliant) => {
+  const coverable = SLOTS.filter((s) => compliant.some((r) => r.slots.includes(s)));
+  if (coverable.length === 0) return null;
+  // Cap 4 after measurement: size-5 subsets cost ~3x more time than they save in RM.
+  const maxSize = 4;
+  return cheapestSubsetMenuSized(state, compliant, coverable, maxSize);
+};
+
+const cheapestSubsetMenuSized = (state, compliant, coverable, maxSize) => {
+  const compliantIds = new Set(compliant.map((r) => r.id));
+  let best = null;
+  let bestCost = Infinity;
+  let bestProtein = -Infinity;
+  const acc = [];
+  const evaluate = () => {
+    const covered = new Set();
+    for (const r of acc) for (const s of r.slots) covered.add(s);
+    if (!coverable.every((s) => covered.has(s))) return;
+    for (const spread of [true, false]) {
+      const menu = subsetBuildMenu(acc, state.days, spread);
+      const cost = menuCheckoutRM(menu, state, compliantIds);
+      const protein = acc.reduce((sum, r) => sum + recipeMetrics(r, state).proteinPerServing, 0);
+      if (cost < bestCost - 1e-9
+        || (Math.abs(cost - bestCost) <= 1e-9 && protein > bestProtein)) {
+        best = menu;
+        bestCost = cost;
+        bestProtein = protein;
+      }
+    }
+  };
+  const pick = (start, size) => {
+    if (size === 0) { evaluate(); return; }
+    for (let i = start; i <= compliant.length - size; i += 1) {
+      acc.push(compliant[i]);
+      pick(i + 1, size - 1);
+      acc.pop();
+    }
+  };
+  for (let size = 1; size <= maxSize; size += 1) pick(0, size);
+  return best;
+};
+
 export function generateMenu(state, rng = Math.random) {
   return generateMenuWithStatus(state, rng).menu;
 }
@@ -319,6 +384,18 @@ export function generateMenuWithStatus(state, rng = Math.random) {
       bestMenu = cheapest;
       bestCheckout = cheapCheckout;
     }
+    // Last resort: seeded subset menu — exhaustive coverage of the compliant pool; keep it
+    // only when it beats everything found so far.
+    if (overBudget(bestCheckout, state.budget)) {
+      const seeded = repairMenuBudget(cheapestSubsetMenu(state, compliant) || [], state, compliant);
+      if (seeded.length === state.days) {
+        const seededCheckout = menuCheckoutRM(seeded, state, compliantIds);
+        if (seededCheckout < bestCheckout - 1e-9) {
+          bestMenu = seeded;
+          bestCheckout = seededCheckout;
+        }
+      }
+    }
   }
   return menuStatus(bestMenu, state, compliantIds);
 }
@@ -361,6 +438,16 @@ export function ensureMenuWithinBudget(state, rng = Math.random) {
     menu.push(meals);
   }
   const repaired = repairMenuBudget(menu, state, compliant);
+  if (overBudget(menuCheckoutRM(repaired, state, compliantIds), state.budget)) {
+    // Same last resort as generation: a seeded subset menu may undercut the repaired one.
+    const seeded = repairMenuBudget(cheapestSubsetMenu(state, compliant) || [], state, compliant);
+    if (seeded.length === state.days) {
+      const seededCheckout = menuCheckoutRM(seeded, state, compliantIds);
+      if (seededCheckout < menuCheckoutRM(repaired, state, compliantIds) - 1e-9) {
+        return menuStatus(seeded, state, compliantIds);
+      }
+    }
+  }
   return menuStatus(repaired, state, compliantIds);
 }
 

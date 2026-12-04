@@ -318,8 +318,43 @@ export function generateMenu(state, rng = Math.random) {
 const menuStatus = (menu, state, compliantIds) => {
   const checkout = menuCheckoutRM(menu, state, compliantIds);
   const infeasible = overBudget(checkout, state.budget);
-  return { menu, budgetInfeasible: infeasible, minBudgetRM: Math.ceil(checkout) };
+  const missingSlots = [];
+  for (let dayIdx = 0; dayIdx < state.days; dayIdx += 1) {
+    for (const slot of SLOTS) {
+      const id = menu[dayIdx] ? menu[dayIdx][slot] : null;
+      if (!id) missingSlots.push({ dayIdx, slot });
+    }
+  }
+  return {
+    menu,
+    budgetInfeasible: infeasible,
+    minBudgetRM: Math.ceil(checkout),
+    missingSlots,
+    incompleteMenu: missingSlots.length > 0,
+  };
 };
+
+// Fixed-seed rng for deterministic minimum-budget probing (stable across calls).
+const mulberry32 = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a += 0x6D2B79F5;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+
+// Cheapest feasible total: probe generation with budget 0 (forces the fallback chain),
+// then ceil the exact checkout. Slots no compliant recipe supports can never be filled.
+export function getMinimumBudgetRM(state) {
+  const compliant = getCompliantRecipes(state);
+  const unfillableSlots = SLOTS.filter((s) => !compliant.some((r) => r.slots.includes(s)));
+  if (compliant.length === 0) return { minRM: null, unfillableSlots };
+  const probed = generateMenuWithStatus({ ...state, budget: 0, menu: [] }, mulberry32(1));
+  return { minRM: Math.ceil(menuCheckoutRM(probed.menu, state, new Set(compliant.map((r) => r.id)))), unfillableSlots };
+}
 
 export function generateMenuWithStatus(state, rng = Math.random) {
   const compliant = getCompliantRecipes(state);

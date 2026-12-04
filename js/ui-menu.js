@@ -16,12 +16,16 @@ function renderSummaryCard(state, lang) {
     ? t(lang, 'menu.summary.proteinBreakdown', { base: fmt(d.baseProtein), added: fmt(d.addedProtein) })
     : `${fmt(d.protein)}g`;
   // The badge only marks a menu the solver could not fit in budget (see main.js re-validation).
-  const budgetBadge = state.budgetInfeasible
-    ? `<span class="badge warning">${escapeHtml(t(lang, 'menu.summary.overBudget', { amount: fmt(Math.abs(s.budgetRemainingRM)) }))}</span>`
-    : '';
+  // Budget success badge is suppressed while the menu is incomplete (spec: no "within
+  // budget" success on a partially-filled menu).
+  const budgetBadge = state.incompleteMenu
+    ? ''
+    : state.budgetInfeasible
+      ? `<span class="badge warning">${escapeHtml(t(lang, 'menu.summary.overBudget', { amount: fmt(Math.abs(s.budgetRemainingRM)) }))}</span>`
+      : '';
   const infeasibleMsg = state.budgetInfeasible
     ? `<p class="muted small">${escapeHtml(t(lang, 'menu.summary.budgetInfeasible',
-      { days: state.days, amount: state.minBudgetRM ?? fmt(s.estCheckoutRM) }))}</p>`
+      { n: state.minBudgetRM ?? fmt(s.estCheckoutRM) }))}</p>`
     : '';
   return `<section class="card" aria-label="${escapeHtml(t(lang, 'menu.title'))}">
     <div class="menu-summary-row">
@@ -79,13 +83,26 @@ function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
 }
 
 function renderEmptySlotCard(lang, dayIdx, slot) {
-  return `<article class="card meal-card">
-    <h4>${escapeHtml(t(lang, 'menu.emptySlotTitle'))}</h4>
-    <p class="muted">${escapeHtml(t(lang, 'menu.emptySlotReason'))}</p>
+  return `<article class="card meal-card slot-empty">
+    <p class="muted">${escapeHtml(t(lang, 'menu.slotEmpty'))}</p>
     <div class="meal-actions">
       <button type="button" class="secondary" data-action="goToPlan" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.goToPlan'))}</button>
     </div>
   </article>`;
+}
+
+// Empty placeholder for slots with no meal assigned (null id): dashed card, no swap.
+function renderNullSlotCard(lang, dayIdx, slot) {
+  return `<article class="card meal-card slot-null" style="border: 2px dashed var(--muted, #999);">
+    <p class="muted">${escapeHtml(t(lang, 'menu.slotEmpty'))}</p>
+  </article>`;
+}
+
+// Missing-slot names like "Day 1 Breakfast" for the incomplete-menu warning banner.
+function missingSlotLabels(state, lang) {
+  return (state.missingSlots || [])
+    .map(({ dayIdx, slot }) => `${t(lang, 'menu.dayLabel', { n: dayIdx + 1 })} ${t(lang, `menu.slot.${slot}`)}`)
+    .join(', ');
 }
 
 function renderBlockedCard(lang, dayIdx, slot) {
@@ -103,7 +120,7 @@ function renderDaySection(state, lang, dayIdx) {
   const day = state.menu[dayIdx] || {};
   const cards = SLOTS.map((slot) => {
     const id = day[slot] || null;
-    if (id === null) return renderEmptySlotCard(lang, dayIdx, slot);
+    if (id === null) return renderNullSlotCard(lang, dayIdx, slot);
     const recipe = RECIPE_BY_ID.get(id);
     if (!recipe) return renderEmptySlotCard(lang, dayIdx, slot);
     if (!isRecipeCompliant(recipe, state)) return renderBlockedCard(lang, dayIdx, slot);
@@ -153,8 +170,13 @@ export function renderMenuView(container, state, handlers) {
     return;
   }
 
+  const incompleteBanner = state.incompleteMenu && (state.missingSlots || []).length > 0
+    ? `<div class="banner warning" role="alert" style="background: var(--rose, #fdd); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;">${escapeHtml(t(lang, 'menu.incompleteWarning',
+      { slots: missingSlotLabels(state, lang) }))}</div>`
+    : '';
   const days = Array.from({ length: state.days }, (_, i) => renderDaySection(state, lang, i)).join('');
   container.innerHTML = `<h2>${escapeHtml(t(lang, 'menu.title'))}</h2>
+    ${incompleteBanner}
     ${renderSummaryCard(state, lang)}
     ${days}`;
 

@@ -365,6 +365,16 @@ export const I18N = {
     "zh": "每日菜单",
     "bm": "Menu Harian"
   },
+  "menu.incompleteWarning": {
+    "en": "No recipe fits your filters for: {slots}. Loosen your allergen, cuisine or dislike filters.",
+    "zh": "以下餐次没有符合筛选条件的食谱：{slots}。请放宽过敏原、菜系或不喜欢的选项。",
+    "bm": "Tiada resipi yang sesuai dengan penapis anda untuk: {slots}. Longgarkan penapis alahan, masakan atau makanan tidak digemari."
+  },
+  "menu.slotEmpty": {
+    "en": "No recipe fits your filters",
+    "zh": "没有符合筛选条件的食谱",
+    "bm": "Tiada resipi sesuai dengan penapis"
+  },
   "menu.dayLabel": {
     "en": "Day {n}",
     "zh": "第 {n} 天",
@@ -406,9 +416,29 @@ export const I18N = {
     "bm": "Melebihi bajet sebanyak RM {amount}"
   },
   "menu.summary.budgetInfeasible": {
-    "en": "Your budget is too low for {days} days. Minimum needed: about RM {amount}.",
-    "zh": "您的预算不够 {days} 天的采购。最低大约需要 RM {amount}。",
-    "bm": "Bajet anda terlalu rendah untuk {days} hari. Minimum diperlukan: lebih kurang RM {amount}."
+    "en": "The cheapest plan we found costs RM {n}. Raise your budget, or reduce days, family size or filters.",
+    "zh": "我们找到的最便宜方案需要 RM {n}。请提高预算，或减少天数、人数或筛选条件。",
+    "bm": "Pelan termurah yang kami jumpa berharga RM {n}. Naikkan bajet, atau kurangkan hari, bilangan ahli atau penapis."
+  },
+  "plan.budgetPerPersonDay": {
+    "en": "≈ RM {n} per person per day",
+    "zh": "约每人每天 RM {n}",
+    "bm": "≈ RM {n} seorang sehari"
+  },
+  "plan.budgetAdjusted": {
+    "en": "Budget adjusted to keep about RM {n} per person per day",
+    "zh": "已调整预算，保持约每人每天 RM {n}",
+    "bm": "Bajet diselaraskan untuk kekal kira-kira RM {n} seorang sehari"
+  },
+  "plan.budgetRaisedToMin": {
+    "en": "Budget raised to RM {n}, the cheapest plan we found for these settings",
+    "zh": "预算已调高至 RM {n}，这是当前设置下我们找到的最便宜方案",
+    "bm": "Bajet dinaikkan kepada RM {n}, pelan termurah yang kami jumpa untuk tetapan ini"
+  },
+  "plan.minBudgetHint": {
+    "en": "Cheapest plan we found for these settings: RM {n}",
+    "zh": "当前设置下我们找到的最便宜方案：RM {n}",
+    "bm": "Pelan termurah yang kami jumpa untuk tetapan ini: RM {n}"
   },
   "menu.summary.dailyAvg": {
     "en": "Per-Person Daily Avg",

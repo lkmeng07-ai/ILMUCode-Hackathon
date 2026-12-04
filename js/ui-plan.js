@@ -1,8 +1,9 @@
 // js/ui-plan.js — Plan view (SPEC_v2.md §4.1). Focus rule: input events update state + readouts
 // in place; the form is never re-rendered while typing or dragging a slider.
 import { t } from './i18n.js';
+import { RECIPES } from './data.js';
 import { escapeHtml, showToast } from './ui.js';
-import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList } from './logic.js';
+import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList, getMinimumBudgetRM } from './logic.js';
 
 // Fields whose changes move the checkout or the compliant pool: re-validate the existing menu
 // (days growth is filled by the same generation logic inside ensureMenuWithinBudget).
@@ -12,7 +13,6 @@ const ALLERGENS = ['seafood', 'dairy', 'eggs', 'soy', 'sesame', 'gluten', 'beef'
 const CUISINES = ['C', 'W', 'K', 'J', 'H'];
 const GOALS = ['P', 'G', 'S', 'W', 'T'];
 const DISLIKES = ['no_spicy', 'no_mushroom', 'no_beef', 'no_fish', 'no_tofu'];
-const TOTAL_RECIPES = 18;
 
 const SLIDERS = [
   { key: 'days', min: 1, max: 7, step: 1, i18n: 'plan.days' },
@@ -59,7 +59,10 @@ export function renderPlanView(container, state, handlers) {
       ${SLIDERS.map((s) => `
         <label class="field"><span>${t(lang, s.i18n)}</span>
           <span class="readout" data-readout="${s.key}">${state[s.key]}</span>
-          <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${state[s.key]}" data-slider="${s.key}"></label>`).join('')}
+          <input type="range" min="${s.min}" max="${s.max}" step="${s.step}" value="${state[s.key]}" data-slider="${s.key}"></label>${
+            s.key === 'budget' ? `
+        <p class="muted small" data-readout="budgetPerPersonDay"></p>
+        <p class="muted small" data-readout="budgetMinHint"></p>` : ''}`).join('')}
       <label class="checkbox"><input type="checkbox" data-toggle="highProtein" ${state.highProtein ? 'checked' : ''}>
         <span>${t(lang, 'plan.highProtein')}</span></label>
       <p class="muted small">${t(lang, 'plan.highProteinHint')}</p>
@@ -94,18 +97,60 @@ export function renderPlanView(container, state, handlers) {
     </div>
 
     <div class="card plan-footer">
-      <p id="plan-recipe-count" class="badge" aria-live="polite">${t(lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: TOTAL_RECIPES })}</p>
+      <p id="plan-recipe-count" class="badge" aria-live="polite">${t(lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: RECIPES.length })}</p>
       <button type="button" class="primary" data-action="generate">${t(lang, 'plan.btn.generate')}</button>
     </div>
   </section>`;
 
+  updatePerPersonDayReadout(container, state);
   bindPlanEvents(container, state, handlers);
+  // Runs on every render (also after addMember/removeMember) so the slider min tracks
+  // the current preferences. getMinimumBudgetRM probes a full generation (~600ms at the
+  // extremes), so defer to keep rendering and slider release responsive.
+  setTimeout(() => refreshBudgetMin(container, state, { announce: false }), 0);
+}
+
+function updatePerPersonDayReadout(container, state) {
+  const el = container.querySelector('[data-readout="budgetPerPersonDay"]');
+  if (!el) return;
+  const n = Math.round(state.budget / (state.days * state.family));
+  el.textContent = t(state.lang, 'plan.budgetPerPersonDay', { n });
+}
+
+function updateBudgetReadouts(container, state) {
+  updatePerPersonDayReadout(container, state);
+  const readout = container.querySelector('[data-readout="budget"]');
+  if (readout) readout.textContent = state.budget;
+}
+
+// Keep the budget slider's minimum at the cheapest feasible plan for the current
+// settings. Announce (toast) only for user-triggered raises, not initial renders.
+function refreshBudgetMin(container, state, { announce }) {
+  const slider = container.querySelector('[data-slider="budget"]');
+  if (!slider) return;
+  const { minRM } = getMinimumBudgetRM(state);
+  const hint = container.querySelector('[data-readout="budgetMinHint"]');
+  if (typeof minRM === 'number') {
+    const max = Number(slider.max);
+    const newMin = Math.min(max, Math.max(50, Math.ceil(minRM / 10) * 10));
+    slider.min = newMin;
+    if (hint) hint.textContent = t(state.lang, 'plan.minBudgetHint', { n: minRM });
+    if (state.budget < newMin) {
+      state.budget = newMin;
+      slider.value = newMin;
+      updateBudgetReadouts(container, state);
+      if (announce) showToast(t(state.lang, 'plan.budgetRaisedToMin', { n: newMin }));
+    }
+  } else {
+    slider.min = 50;
+    if (hint) hint.textContent = '';
+  }
 }
 
 function updateCounter(state) {
   const el = document.getElementById('plan-recipe-count');
   if (!el) return;
-  el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: TOTAL_RECIPES });
+  el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: RECIPES.length });
 }
 
 function bindPlanEvents(container, state, handlers) {
@@ -115,6 +160,10 @@ function bindPlanEvents(container, state, handlers) {
 
   const save = () => { saveStateDebounced(state); };
 
+  // Household size at the last budget-setting; the budget is re-scaled against this
+  // when days/family change so the per-person-per-day amount stays constant.
+  let lastSize = { days: state.days, family: state.family };
+
   container.addEventListener('input', (e) => {
     const input = e.target;
     const sliderKey = input.dataset.slider;
@@ -123,6 +172,9 @@ function bindPlanEvents(container, state, handlers) {
       state[sliderKey] = Number(input.value);
       const readout = container.querySelector(`[data-readout="${sliderKey}"]`);
       if (readout) readout.textContent = input.value;
+      if (sliderKey === 'days' || sliderKey === 'family' || sliderKey === 'budget') {
+        updatePerPersonDayReadout(container, state);
+      }
       save();
       return;
     }
@@ -142,6 +194,27 @@ function bindPlanEvents(container, state, handlers) {
   container.addEventListener('change', (e) => {
     const input = e.target;
     const sliderKey = input.dataset.slider;
+    if (sliderKey && (sliderKey === 'days' || sliderKey === 'family')) {
+      // Re-scale the budget so the per-person-per-day amount stays constant across
+      // household-size changes, before the existing menu revalidation below.
+      const perPersonDay = state.budget / (lastSize.days * lastSize.family);
+      const slider = container.querySelector('[data-slider="budget"]');
+      const min = Number(slider?.min ?? 50);
+      const max = Number(slider?.max ?? 1500);
+      let newBudget = Math.round(perPersonDay * state.days * state.family / 10) * 10;
+      newBudget = Math.min(max, Math.max(min, newBudget));
+      if (newBudget !== state.budget) {
+        state.budget = newBudget;
+        if (slider) slider.value = newBudget;
+        updateBudgetReadouts(container, state);
+        showToast(t(state.lang, 'plan.budgetAdjusted', { n: Math.round(perPersonDay) }));
+      }
+      lastSize = { days: state.days, family: state.family };
+      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+    }
+    if (sliderKey === 'proteinMult') {
+      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+    }
     if (sliderKey && REVALIDATE_SLIDERS.has(sliderKey) && state.menu.length > 0) {
       applyMenuStatus(state, ensureMenuWithinBudget(state));
       save();
@@ -156,6 +229,11 @@ function bindPlanEvents(container, state, handlers) {
     if (input.dataset.goal) { update(state.goals, input.dataset.goal, input.checked); touched = true; }
     if (input.dataset.toggle === 'highProtein') { state.highProtein = input.checked; touched = true; }
     if (touched) {
+      const affectsBudgetMin = input.dataset.allergen !== undefined
+        || input.dataset.toggle === 'highProtein';
+      if (affectsBudgetMin) {
+        setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+      }
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
       save(); updateCounter(state);
     }
@@ -172,6 +250,7 @@ function bindPlanEvents(container, state, handlers) {
       if (i === -1) state.cuisines.push(id); else state.cuisines.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
+      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
       save(); updateCounter(state);
       return;
     }
@@ -183,6 +262,7 @@ function bindPlanEvents(container, state, handlers) {
       if (i === -1) member.dislikes.push(id); else member.dislikes.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
+      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
       save(); updateCounter(state);
       return;
     }
@@ -209,11 +289,14 @@ function bindPlanEvents(container, state, handlers) {
   });
 }
 
-// Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.
-function applyMenuStatus(state, { menu, budgetInfeasible, minBudgetRM }) {
+// Copy a solver result onto state: menu plus the budget-infeasible and slot-completion
+// status the Menu view reads.
+function applyMenuStatus(state, { menu, budgetInfeasible, minBudgetRM, missingSlots = [], incompleteMenu = false }) {
   state.menu = menu;
   state.budgetInfeasible = budgetInfeasible;
   state.minBudgetRM = minBudgetRM;
+  state.missingSlots = missingSlots;
+  state.incompleteMenu = incompleteMenu;
 }
 
 // Regeneration removes inCart keys no longer present in the grocery list (SPEC §5 State Cleanup).

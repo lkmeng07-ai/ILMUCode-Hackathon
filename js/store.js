@@ -29,10 +29,13 @@ function getDefaultState() {
     // alongside the menu so a reload keeps the infeasible notice until the menu is regenerated.
     budgetInfeasible: false,
     minBudgetRM: null,
+    // Derived by menu generation; persisted so a reload keeps slot-completion warnings.
+    missingSlots: [],
+    incompleteMenu: false,
   };
 }
 
-const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'fridge'];
+const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'fridge', 'missingSlots'];
 const NUMBER_KEYS = ['days', 'family', 'budget', 'weight', 'proteinMult'];
 
 function coerceState(saved) {
@@ -54,6 +57,7 @@ function coerceState(saved) {
   if (typeof saved.minBudgetRM === 'number' && Number.isFinite(saved.minBudgetRM)) {
     base.minBudgetRM = saved.minBudgetRM;
   }
+  if (typeof saved.incompleteMenu === 'boolean') base.incompleteMenu = saved.incompleteMenu;
   return base;
 }
 

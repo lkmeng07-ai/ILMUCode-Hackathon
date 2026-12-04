@@ -58,12 +58,12 @@ test('selecting any allergen yields 0 compliant recipes and 0 meals containing i
   }
 });
 
-test('no_mushroom excludes r5, r9, r15; no_fish excludes r3, r6, r11', () => {
+test('no_mushroom excludes r5, r9, r15, r21; no_fish excludes r3, r6, r11', () => {
   const noMushroom = clone({ members: [{ name: 'Child', dislikes: ['no_mushroom'], note: '' }] });
   const allowedMushroom = getCompliantRecipes(noMushroom).map((r) => r.id);
-  for (const id of ['r5', 'r9', 'r15']) assert.ok(!allowedMushroom.includes(id), `${id} must be excluded by no_mushroom`);
+  for (const id of ['r5', 'r9', 'r15', 'r21']) assert.ok(!allowedMushroom.includes(id), `${id} must be excluded by no_mushroom`);
   assert.ok(allowedMushroom.includes('r1'), 'r1 should stay allowed');
-  assert.equal(allowedMushroom.length, 15);
+  assert.equal(allowedMushroom.length, 20);
 
   const noFish = clone({ members: [{ name: 'Mum', dislikes: ['no_fish'], note: '' }] });
   const allowedFish = getCompliantRecipes(noFish).map((r) => r.id);
@@ -79,7 +79,7 @@ test('no_mushroom excludes r5, r9, r15; no_fish excludes r3, r6, r11', () => {
   for (const id of ['r5', 'r9', 'r15', 'r3', 'r6', 'r11']) {
     assert.ok(!allowedUnion.includes(id), `${id} should be excluded by the union`);
   }
-  assert.equal(allowedUnion.length, 12);
+  assert.equal(allowedUnion.length, 17);
 });
 
 test('fridge 300g chicken, menu need 600g -> fridgeUsed 300, shortfall 300, packs 1', () => {
@@ -202,14 +202,17 @@ test('generateMenu fills state.days days with B/L/D and swaps change one slot wi
       if (day[slot] !== null) assert.ok(isRecipeCompliant(recipeById(day[slot]), state), `${day[slot]} must be compliant`);
     }
   }
-  // empty-slot day when nothing fits breakfast (dairy+soy+gluten + fish/mushroom/tofu dislikes)
-  const noBreakfast = clone({
+  // tightly filtered day: only r22/r24 survive as breakfast-capable, menu still fills
+  const tightBreakfast = clone({
     days: 1, family: 1, allergens: ['dairy', 'soy', 'gluten'],
     members: [{ name: 'Mum', dislikes: ['no_fish', 'no_mushroom', 'no_tofu'], note: '' }],
   });
-  const bfMenu = generateMenu(noBreakfast, rngHi);
+  const tightIds = getCompliantRecipes(tightBreakfast).map((r) => r.id);
+  const tightB = RECIPES.filter((r) => tightIds.includes(r.id) && r.slots.includes('B')).map((r) => r.id);
+  assert.deepEqual(tightB, ['r22', 'r24'], 'exactly two breakfast recipes survive these filters');
+  const bfMenu = generateMenu(tightBreakfast, rngHi);
   assert.equal(bfMenu.length, 1);
-  assert.equal(bfMenu[0].B, null, 'no breakfast-capable recipe survives these filters');
+  assert.ok(tightB.includes(bfMenu[0].B), 'breakfast slot should be filled from the surviving candidates');
 
   // swap changes only the target slot and never mutates the input state
   const withMenu = clone({ ...state, menu });
@@ -258,13 +261,16 @@ test('swapMeal never assigns a recipe already used in another slot of the same d
     assert.equal(new Set(ids).size, ids.length, `duplicate recipe on day after swap ${i} (${slot}): ${ids.join(',')}`);
   }
 
-  // exhausted day: only r11 and r17 fit breakfast (dairy+soy allergies); with r17 already
-  // on lunch, swapping breakfast has no distinct alternative and must leave the slot as-is
+  // exhausted day: only r22 and r24 fit breakfast (dairy+soy+gluten + fish/mushroom/tofu dislikes);
+  // with r22 already on lunch, swapping the r24 breakfast has no distinct alternative
+  // and must leave the slot as-is
   const exhausted = clone({
-    days: 1, family: 2, allergens: ['dairy', 'soy'], menu: [{ B: 'r11', L: 'r17', D: null }],
+    days: 1, family: 2, allergens: ['dairy', 'soy', 'gluten'],
+    members: [{ name: 'Mum', dislikes: ['no_fish', 'no_mushroom', 'no_tofu'], note: '' }],
+    menu: [{ B: 'r24', L: 'r22', D: null }],
   });
   const unchanged = swapMeal(exhausted, 0, 'B', rngHi);
-  assert.equal(unchanged[0].B, 'r11', 'swap must keep the current recipe when every alternative duplicates a same-day meal');
+  assert.equal(unchanged[0].B, 'r24', 'swap must keep the current recipe when every alternative duplicates a same-day meal');
   assert.deepEqual(unchanged, exhausted.menu, 'no-alternative swap must return the menu unchanged');
 });
 

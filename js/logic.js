@@ -116,7 +116,9 @@ const menuMealIds = (menu, compliantIds) => {
   const meals = [];
   for (const day of menu || []) {
     for (const slot of SLOTS) {
-      const id = day ? day[slot] : null;
+      const entry = day ? day[slot] : null;
+      if (entry && typeof entry === 'object' && entry.isLeftover === true) continue;
+      const id = typeof entry === 'object' && entry !== null ? entry.recipeId : entry;
       if (id && compliantIds.has(id)) meals.push(id);
     }
   }
@@ -547,7 +549,10 @@ const activeMealIds = (state) => {
   const meals = [];
   for (const day of state.menu || []) {
     for (const slot of SLOTS) {
-      const id = day ? day[slot] : null;
+      const entry = day ? day[slot] : null;
+      // Reheated leftovers are already cooked: they cost RM 0 in groceries.
+      if (entry && typeof entry === 'object' && entry.isLeftover === true) continue;
+      const id = typeof entry === 'object' && entry !== null ? entry.recipeId : entry;
       if (id && compliantIds.has(id)) meals.push(id);
     }
   }
@@ -632,4 +637,55 @@ export function calculateMenuSummary(state) {
     },
     proteinTarget: state.weight * state.proteinMult,
   };
+}
+
+// ---- Cooked leftovers (reheat costs RM 0) ----
+
+const slotEntryId = (entry) => {
+  if (entry && typeof entry === 'object') return entry.recipeId;
+  return entry || null;
+};
+
+// Save `portions` of a cooked recipe as leftovers; never mutates the input state.
+export function saveLeftover(state, recipeId, portions = 2) {
+  const leftovers = [
+    ...(state.leftovers || []),
+    { uid: 'lo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), recipeId, portions },
+  ];
+  return { ...state, leftovers };
+}
+
+// Place a saved leftover into a menu slot; decrements its portions (removed at 0).
+export function assignLeftoverToSlot(state, leftoverUid, dayIdx, slot) {
+  const menu = (state.menu || []).map((day) => ({ ...day }));
+  if (!menu[dayIdx]) menu[dayIdx] = {};
+  const leftovers = (state.leftovers || []).map((lo) => ({ ...lo }));
+  const item = leftovers.find((lo) => lo.uid === leftoverUid);
+  if (!item) return { ...state, menu, leftovers };
+  menu[dayIdx][slot] = { recipeId: item.recipeId, isLeftover: true, cooked: false };
+  item.portions -= 1;
+  return { ...state, menu, leftovers: leftovers.filter((lo) => lo.portions > 0) };
+}
+
+// Toggle a slot's cooked flag; cooking a meal deducts its ingredients from the fridge.
+export function toggleMealCooked(state, dayIdx, slot) {
+  const menu = (state.menu || []).map((day) => ({ ...day }));
+  if (!menu[dayIdx] || !menu[dayIdx][slot]) return { ...state, menu };
+  const entry = menu[dayIdx][slot];
+  const id = slotEntryId(entry);
+  const recipe = RECIPE_BY_ID.get(id);
+  const cooked = !entry.cooked;
+  menu[dayIdx][slot] = { ...entry, cooked };
+  let fridge = state.fridge;
+  if (cooked && recipe) {
+    const deduction = new Map();
+    for (const { id: ingId, scaledQty } of getScaledIngredients(recipe, state)) {
+      deduction.set(ingId, (deduction.get(ingId) || 0) + scaledQty);
+    }
+    fridge = (state.fridge || []).map((f) => {
+      const used = deduction.get(f.id) || 0;
+      return { ...f, qty: Math.max(0, f.qty - used) };
+    }).filter((f) => f.qty > 0);
+  }
+  return { ...state, menu, fridge };
 }

@@ -534,6 +534,22 @@ export function swapMealWithStatus(state, dayIdx, slot, rng = Math.random) {
   return { menu: nextMenu, blocked: false };
 }
 
+// Measurement units that appear inside recipe step text across EN/ZH/BM. Longest-first
+// alternatives and a trailing "no letter follows" guard keep "min"/"minutes"/"minit"
+// and "°C" untouched while still allowing CJK text right after the unit (e.g. "90g糙").
+const STEP_UNIT_PATTERN = '(kg|g|ml|l|pcs|pc|tbsp|tsp|cups?|cloves?|slices?|克|毫升|个|颗|片|汤匙|茶匙|碗|块|biji|sudu besar|sudu kecil|keping|ulas|cawan)';
+
+// Multiply numeric amounts in a step by `servings` when they are immediately followed
+// (optional space) by a measurement unit; everything else passes through unchanged.
+export function scaleStepQuantities(stepText, servings = 1) {
+  if (!stepText || servings === 1) return stepText;
+  const re = new RegExp(`(\\d+(?:\\.\\d+)?)(\\s?)${STEP_UNIT_PATTERN}(?![a-zA-Z])`, 'gi');
+  return stepText.replace(re, (match, num, gap, unit) => {
+    const scaled = Number((Number(num) * servings).toFixed(1));
+    return `${scaled}${gap}${unit}`;
+  });
+}
+
 export function getScaledIngredients(recipe, state) {
   const factor = proteinFactor(state);
   return recipe.ingredients.map((item) => {

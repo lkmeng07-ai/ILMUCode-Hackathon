@@ -4,6 +4,7 @@ import { t } from './i18n.js';
 import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
 import { formatQty } from './ui-cook.js';
+import { scaleStepQuantities } from './logic.js';
 
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 20;
@@ -21,6 +22,7 @@ const STRINGS = {
   nutritionFacts: { en: 'Nutrition Facts (per person)', zh: '营养信息（每人）', bm: 'Maklumat Pemakanan (seorang)' },
   tools: { en: 'Tools & Equipment', zh: '厨具与设备', bm: 'Alatan & Peralatan' },
   directions: { en: 'Directions', zh: '做法', bm: 'Cara Memasak' },
+  directionsFor: { en: '{n} servings', zh: '{n} 人份', bm: '{n} hidangan' },
   lowGi: { en: 'Low-GI / Diabetic-Friendly', zh: '低GI · 控糖友好', bm: 'GI Rendah / Mesra Diabetik' },
   kcal: { en: 'Kcal', zh: '千卡', bm: 'Kcal' },
 };
@@ -102,7 +104,7 @@ function modalHtml(recipe, state, servings) {
     badges.push(`<span class="badge">${escapeHtml(L(STRINGS.lowGi, lang))}</span>`);
   }
   const toolPills = tools.map((tool) => `<span class="pill fridge">${escapeHtml(tool)}</span>`).join('');
-  const stepItems = steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('');
+  const stepItems = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings))}</li>`).join('');
   const titleId = `recipe-modal-title-${recipe.id}`;
 
   return `<div class="recipe-modal-card" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
@@ -147,7 +149,7 @@ function modalHtml(recipe, state, servings) {
     </div>
 
     <section class="directions-box" style="margin-top:20px">
-      <h4>${escapeHtml(L(STRINGS.directions, lang))}</h4>
+      <h4>${escapeHtml(L(STRINGS.directions, lang))} <span class="directions-servings muted" style="font-weight:400">${escapeHtml(L(STRINGS.directionsFor, lang).replace('{n}', servings))}</span></h4>
       <ol class="directions-list">${stepItems}</ol>
     </section>
   </div>`;
@@ -156,6 +158,7 @@ function modalHtml(recipe, state, servings) {
 // Appends the modal to document.body and returns { close } for programmatic dismissal.
 export function openRecipeDetailModal(recipe, state) {
   const lang = state?.lang || 'en';
+  const steps = recipe.steps?.[lang] || recipe.steps?.en || [];
   let servings = Math.min(MAX_SERVINGS, Math.max(MIN_SERVINGS, getTotalPax(state)));
 
   const backdrop = document.createElement('div');
@@ -168,15 +171,19 @@ export function openRecipeDetailModal(recipe, state) {
 
   const countEl = backdrop.querySelector('.servings-count');
   const listEl = backdrop.querySelector('.recipe-ingredients-list');
+  const dirCountEl = backdrop.querySelector('.directions-servings');
+  const dirListEl = backdrop.querySelector('.directions-list');
   const decBtn = backdrop.querySelector('[data-serv="dec"]');
   const incBtn = backdrop.querySelector('[data-serv="inc"]');
 
-  // Only the count and ingredient rows re-render; the stepper buttons keep their focus.
+  // Only the count, ingredient rows, and directions re-render; the stepper buttons keep their focus.
   const updateServings = () => {
     countEl.textContent = String(servings);
     decBtn.disabled = servings <= MIN_SERVINGS;
     incBtn.disabled = servings >= MAX_SERVINGS;
     listEl.innerHTML = ingredientsListHtml(recipe, servings, lang);
+    dirCountEl.textContent = L(STRINGS.directionsFor, lang).replace('{n}', servings);
+    dirListEl.innerHTML = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings))}</li>`).join('');
   };
 
   const close = () => {

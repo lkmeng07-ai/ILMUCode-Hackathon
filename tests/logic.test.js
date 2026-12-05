@@ -5,6 +5,7 @@ import { RECIPES, INGREDIENTS } from '../js/data.js';
 import {
   DISLIKE_MAP, PROTEIN_SCALE_IDS, isRecipeCompliant, getCompliantRecipes,
   generateMenu, swapMeal, getScaledIngredients, calculateGroceryList, calculateMenuSummary,
+  scaleStepQuantities,
 } from '../js/logic.js';
 
 const SLOTS = ['B', 'L', 'D'];
@@ -316,4 +317,23 @@ test('DISLIKE_MAP constants and grocery-list fields follow SPEC', () => {
   assert.ok(Math.abs(summary.proteinTarget - 60 * 1.8) < 1e-12);
   assert.ok(summary.perPersonDaily.kcal > 0 && summary.perPersonDaily.carbs > 0 && summary.perPersonDaily.fat > 0);
   assert.ok(Math.abs(summary.perPersonDaily.addedProtein) < 1e-12, 'addedProtein is 0 when highProtein is off');
+});
+
+test('scaleStepQuantities scales unit-suffixed amounts and leaves everything else alone', () => {
+  assert.equal(scaleStepQuantities('', 4), '');
+  assert.equal(scaleStepQuantities(null, 4), null);
+  assert.equal(scaleStepQuantities('Heat 200°C for 10 min', 4), 'Heat 200°C for 10 min');
+  assert.equal(scaleStepQuantities('Simmer 8 minutes, then rest 5 minit', 3),
+    'Simmer 8 minutes, then rest 5 minit');
+
+  assert.equal(scaleStepQuantities('Add 350g flour', 2), 'Add 700g flour');
+  assert.equal(scaleStepQuantities('Add 350 g flour', 2), 'Add 700 g flour');
+  assert.equal(scaleStepQuantities('Drizzle 4ml oil and 1.5 tbsp sesame', 2), 'Drizzle 8ml oil and 3 tbsp sesame');
+  assert.equal(scaleStepQuantities('2 cups rice, 3 cloves garlic', 3), '6 cups rice, 9 cloves garlic');
+  assert.equal(scaleStepQuantities('Add 90g糙米 and 8ml低钠酱油', 2), 'Add 180g糙米 and 16ml低钠酱油');
+  assert.equal(scaleStepQuantities('加入100克鸡肉，2汤匙酱油', 3), '加入300克鸡肉，6汤匙酱油');
+  assert.equal(scaleStepQuantities('Tambah 2 ulas bawang putih', 4), 'Tambah 8 ulas bawang putih');
+  assert.equal(scaleStepQuantities('1.5 cups oats', 3), '4.5 cups oats');
+  assert.equal(scaleStepQuantities('Use 2l stock', 2), 'Use 4l stock');
+  assert.equal(scaleStepQuantities('5kg potatoes', 2), '10kg potatoes');
 });

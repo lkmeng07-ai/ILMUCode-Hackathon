@@ -2,7 +2,8 @@
 import { t } from './i18n.js';
 import { INGREDIENTS, RECIPES } from './data.js';
 import { escapeHtml } from './ui.js';
-import { getScaledIngredients } from './logic.js';
+import { getScaledIngredients, scaleStepQuantities } from './logic.js';
+import { getTotalPax } from './ui-recipe-modal.js';
 
 const LANGS = ['en', 'zh', 'bm'];
 const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
@@ -11,28 +12,6 @@ const STEP_COUNT = 4;
 // Max 1 decimal place, trailing ".0" stripped (e.g. 562.5 -> "562.5", 600.0001 -> "600").
 export function formatQty(n) {
   return String(Math.round(n * 10) / 10).replace(/\.0$/, '');
-}
-
-// Replaces per-person quantities ("90g", "8ml") in step text with family-scaled amounts
-// so instructions match the ingredients drawer. A token is rescaled when its number
-// equals a recipe ingredient's per-person amount, or when the recipe has exactly one
-// ingredient in that unit (e.g. "4ml olive oil"); otherwise it is left untouched.
-export function scaleStepText(text, recipe, state) {
-  const scaled = getScaledIngredients(recipe, state);
-  const byId = new Map(scaled.map((s) => [s.id, s]));
-  const entries = recipe.ingredients.flatMap((item) => {
-    const unit = INGREDIENTS[item.id]?.unit?.toLowerCase();
-    if (unit !== 'g' && unit !== 'ml') return [];
-    const s = byId.get(item.id);
-    return [{ amount: item.amount, ratio: s.scaledQty / item.amount, unit }];
-  });
-  return text.replace(/(\d+(?:\.\d+)?)\s?(g|ml)\b/gi, (match, num, unit) => {
-    const unitLc = unit.toLowerCase();
-    const candidates = entries.filter((e) => e.unit === unitLc);
-    const exact = candidates.find((e) => e.amount === Number(num));
-    const pick = exact ?? (candidates.length === 1 ? candidates[0] : null);
-    return pick ? `${formatQty(Number(num) * pick.ratio)}${unit}` : match;
-  });
 }
 
 function renderHeader(recipe, state) {
@@ -104,7 +83,7 @@ export function renderCookMode(state, cookState, handlers) {
   const stepText = recipe.steps?.[state.lang]?.[stepIdx] ?? recipe.steps.en[stepIdx];
   overlay.innerHTML = `${renderHeader(recipe, state)}
     ${renderStepNav(state, stepIdx)}
-    <p class="cook-step">${escapeHtml(scaleStepText(stepText, recipe, state))}</p>
+    <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)))}</p>
     ${renderDrawer(recipe, state, cookState.ingredientsOpen)}
     ${renderFooter(state, stepIdx)}`;
   overlay.hidden = false;

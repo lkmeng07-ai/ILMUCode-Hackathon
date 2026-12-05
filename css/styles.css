@@ -577,20 +577,42 @@ input[type="range"]::-moz-range-thumb {
   gap: 8px;
 }
 .modal-header h3 { flex: 1; min-width: 0; }
-.modal-header .modal-close {
+/* Shared close (✕) button: crisp, centered, clearly visible on light modal headers. */
+.modal-close,
+[data-modal-close],
+.recipe-modal-close,
+.modal-header .modal-close,
+.modal-header [data-modal-close],
+.modal-header .recipe-modal-close,
+.recipe-modal-header .modal-close,
+.recipe-modal-header [data-modal-close],
+.recipe-modal-header .recipe-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-width: 44px;
   min-height: 44px;
   padding: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  border: 1px solid rgba(37, 41, 50, 0.18);
-  font-size: 14px;
+  border: 1px solid rgba(44, 42, 41, 0.18);
+  border-radius: 12px;
+  background: var(--surface, #FFFFFF);
+  color: var(--ink, #2C2A29) !important;
+  font-size: 18px;
+  font-weight: 600;
   line-height: 1;
+  cursor: pointer;
   flex: none;
   margin-left: auto;
 }
-.modal-header .modal-close:hover { background: var(--rose); color: var(--ink); }
+.modal-close:hover,
+[data-modal-close]:hover,
+.recipe-modal-close:hover,
+.modal-header .modal-close:hover,
+.modal-header [data-modal-close]:hover,
+.modal-header .recipe-modal-close:hover,
+.recipe-modal-header .modal-close:hover,
+.recipe-modal-header [data-modal-close]:hover,
+.recipe-modal-header .recipe-modal-close:hover { background: var(--rose); }
 
 /* Choose Dish modal list: name left, RM X · Yg total right, no bullet dots. */
 .choose-dish-list {

@@ -45,8 +45,10 @@ function renderAddModal(lang) {
     `<option value="${escapeHtml(ing.id)}">${escapeHtml(optionLabel(ing, lang))}</option>`).join('');
   const recipeOptions = RECIPES.map((r) =>
     `<option value="${escapeHtml(r.id)}">${escapeHtml(`${r.emoji} ${getText(r.name, lang)}`)}</option>`).join('');
+  // data-fridge-modal-tab (not data-tab) so the global nav listener in main.js
+  // ([data-tab] closest) can never match these modal tab buttons.
   const tabBtn = (id, key) =>
-    `<button type="button" class="chip" data-action="add-tab" data-tab="${id}"
+    `<button type="button" class="chip" data-fridge-modal-tab="${id}"
       aria-pressed="${modalState.addTab === id}" style="min-width:44px;${modalState.addTab === id ? 'background:var(--coral,#F2735E);color:#fff;' : ''}">
       ${escapeHtml(t(lang, key))}</button>`;
   const rawTab = `<form id="fridge-add-form" novalidate>
@@ -283,9 +285,11 @@ function bindFridgeEvents(container, state, handlers) {
       rerender();
       return;
     }
-    const tab = e.target.closest('[data-action="add-tab"]');
+    const tab = e.target.closest('[data-fridge-modal-tab]');
     if (tab) {
-      modalState.addTab = tab.dataset.tab;
+      e.preventDefault();
+      e.stopPropagation();
+      modalState.addTab = tab.dataset.fridgeModalTab;
       rerender();
       return;
     }

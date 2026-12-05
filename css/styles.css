@@ -969,6 +969,8 @@ input[type="range"]::-moz-range-thumb {
   background: var(--canvas);
   overflow-y: auto;
   padding: var(--overlay-pad);
+  /* Keep expanded Ingredients/Tools scrollable fully above the fixed footer. */
+  padding-bottom: 120px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1039,12 +1041,15 @@ input[type="range"]::-moz-range-thumb {
 .cook-drawer h4 { margin-top: 10px; }
 
 .cook-footer {
-  position: sticky;
+  position: fixed;
+  left: 0;
+  right: 0;
   bottom: 0;
-  margin: 4px calc(var(--overlay-pad) * -1) calc(var(--overlay-pad) * -1);
+  z-index: 55;
+  margin: 0;
   padding: 10px var(--overlay-pad) var(--overlay-pad);
-  background: var(--canvas);
-  box-shadow: 0 -4px 16px rgba(37, 41, 50, 0.10);
+  background: var(--bg, #FAF8F5);
+  border-top: 1px solid rgba(44, 42, 41, 0.08);
 }
 .cook-footer button { min-height: 56px; padding: 12px 16px; }
 
@@ -1116,7 +1121,8 @@ input[type="range"]::-moz-range-thumb {
     margin-left: auto;
     margin-right: auto;
   }
-  .cook-footer { border-radius: 12px 12px 0 0; }
+  /* Fixed footer stays centered via the auto margins above (left:0/right:0 + max-width). */
+  .cook-footer { border-radius: 0; }
 
   .recipe-modal-grid { grid-template-columns: 1.1fr 0.9fr; }
 

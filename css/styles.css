@@ -307,8 +307,17 @@ input[type="range"]::-moz-range-thumb {
   color: var(--muted);
   font-size: 13px;
 }
-.meal-card.is-loading { background: var(--cards); border-radius: var(--radius); box-shadow: var(--shadow); }
-.meal-card.is-loading .meal-card-loading { flex: 1; }
+.meal-card.is-loading {
+  background: var(--cards);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 16px;
+  box-sizing: border-box;
+}
+.meal-card.is-loading .meal-card-loading {
+  flex: 1;
+  min-height: 64px;
+}
 
 .loading-spinner {
   width: 18px;

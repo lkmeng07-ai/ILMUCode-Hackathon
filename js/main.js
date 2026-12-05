@@ -2,7 +2,15 @@
 import { loadState, saveState, saveStateDebounced, resetState } from './store.js';
 import { t } from './i18n.js';
 import { renderChrome, renderActiveView, renderCookMode, bindCookEvents, showToast } from './ui.js';
-import { generateMenu, swapMeal, calculateGroceryList } from './logic.js';
+import {
+  generateMenuWithStatus,
+  swapMealWithStatus,
+  ensureMenuWithinBudget,
+  calculateGroceryList,
+  saveLeftover,
+  assignLeftoverToSlot,
+  toggleMealCooked,
+} from './logic.js';
 
 const state = loadState();
 
@@ -51,24 +59,54 @@ const handlers = {
   },
   // Swap/regenerate update the menu, prune stale inCart keys, persist, and re-render
   // the active view only — chrome (nav highlight) is unaffected by menu changes (SPEC §5).
+  // Both set state.menuLoading (a transient UI flag; store.js never persists it), render the
+  // loading state, and yield a frame (rAF + setTimeout) so the browser paints before the
+  // synchronous solver runs.
+  // The flag also acts as a spam-click guard: a second click while a solve is pending is ignored.
   onSwap(dayIdx, slot) {
-    const before = state.menu[dayIdx]?.[slot] ?? null;
-    const next = swapMeal(state, dayIdx, slot);
-    if ((next[dayIdx]?.[slot] ?? null) === before) {
-      showToast(t(state.lang, 'alert.noSwapAlternative'));
-      return;
-    }
-    state.menu = next;
-    pruneStaleInCart();
-    persist();
+    const day = Number(dayIdx);
+    if (state.menuLoading) return;
+    state.menuLoading = { type: 'swap', dayIdx: day, slot };
     renderActiveView(state, handlers);
+    // rAF + setTimeout(…,0) yields a full frame so the loading card and its CSS
+    // animation paint before the synchronous swap solver runs.
+    requestAnimationFrame(() => {
+      setTimeout(() => {
+        const before = state.menu[day]?.[slot] ?? null;
+        let result;
+        try {
+          result = swapMealWithStatus(state, day, slot);
+        } finally {
+          state.menuLoading = null;
+        }
+        const unchanged = (result.menu[day]?.[slot] ?? null) === before;
+        if (result.blocked || unchanged) {
+          showToast(t(state.lang, result.blocked ? 'alert.swapBlockedBudget' : 'alert.noSwapAlternative'));
+          renderActiveView(state, handlers);
+          return;
+        }
+        state.menu = result.menu;
+        pruneStaleInCart();
+        persist();
+        renderActiveView(state, handlers);
+      }, 0);
+    });
   },
   onRegenerate() {
-    state.menu = generateMenu(state);
-    pruneStaleInCart();
-    persist();
+    if (state.menuLoading) return;
+    state.menuLoading = { type: 'regenerate' };
     renderActiveView(state, handlers);
-    showToast(t(state.lang, 'alert.menuGenerated'));
+    setTimeout(() => {
+      try {
+        applyMenuStatus(generateMenuWithStatus(state));
+      } finally {
+        state.menuLoading = null;
+      }
+      pruneStaleInCart();
+      persist();
+      renderActiveView(state, handlers);
+      showToast(t(state.lang, 'alert.menuGenerated'));
+    }, 0);
   },
   onOpenCook(recipeId) {
     cookState.recipeId = recipeId;
@@ -83,9 +121,12 @@ const handlers = {
     renderCook();
   },
   // Fridge CRUD: entries keep { uid, id, qty, status } so logic.js and Menu pills read `id` (SPEC §4.3, §5).
+  // Stock changes move the checkout, so the menu is re-validated against the budget after every
+  // add/delete (qty/status edits re-validate on the next view render to keep the focused input).
   onFridgeAdd({ id, qty, status }) {
     const uid = `f${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
     state.fridge.push({ uid, id, qty, status });
+    if (state.menu.length > 0) applyMenuStatus(ensureMenuWithinBudget(state));
     persist();
     renderActiveView(state, handlers);
   },
@@ -104,6 +145,7 @@ const handlers = {
   },
   onFridgeDelete(uid) {
     state.fridge = state.fridge.filter((f) => f.uid !== uid);
+    if (state.menu.length > 0) applyMenuStatus(ensureMenuWithinBudget(state));
     persist();
     renderActiveView(state, handlers);
   },
@@ -115,7 +157,49 @@ const handlers = {
     persist();
     renderActiveView(state, handlers);
   },
+  // Rich menu actions: choose-dish, leftovers and cooked flags (SPEC_v2.md §4.2, §4.3).
+  onChooseDish(dayIdx, slot, recipeId) {
+    state.menu[dayIdx][slot] = { recipeId, isLeftover: false, cooked: false };
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onSaveLeftover(_dayIdx, _slot, recipeId) {
+    Object.assign(state, saveLeftover(state, recipeId, 2));
+    persist();
+    showToast(t(state.lang, 'menu.leftoverSavedToast'));
+    renderActiveView(state, handlers);
+  },
+  onToggleCooked(dayIdx, slot) {
+    const wasCooked = state.menu[dayIdx]?.[slot]?.cooked === true;
+    Object.assign(state, toggleMealCooked(state, dayIdx, slot));
+    persist();
+    if (!wasCooked) showToast(t(state.lang, 'menu.markedCookedToast'));
+    renderActiveView(state, handlers);
+  },
+  onAddLeftover(recipeId, portions) {
+    Object.assign(state, saveLeftover(state, recipeId, portions));
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onDeleteLeftover(uid) {
+    state.leftovers = (state.leftovers || []).filter((lo) => lo.uid !== uid);
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onAssignLeftover(uid, dayIdx, slot) {
+    Object.assign(state, assignLeftoverToSlot(state, uid, dayIdx, slot));
+    persist();
+    showToast(t(state.lang, 'fridge.leftoverAssignedToast'));
+    renderActiveView(state, handlers);
+  },
 };
+
+// Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.
+function applyMenuStatus({ menu, budgetInfeasible, minBudgetRM }) {
+  state.menu = menu;
+  state.budgetInfeasible = budgetInfeasible;
+  state.minBudgetRM = minBudgetRM;
+}
 
 function persist() {
   if (saveState(state) === false) showToast(t(state.lang, 'alert.storageError'));

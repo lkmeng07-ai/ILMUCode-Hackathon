@@ -365,6 +365,26 @@ export const I18N = {
     "zh": "每日菜单",
     "bm": "Menu Harian"
   },
+  "menu.loading": {
+    "en": "Generating menu…",
+    "zh": "正在生成菜单…",
+    "bm": "Menjana menu…"
+  },
+  "menu.swapping": {
+    "en": "Swapping…",
+    "zh": "正在换菜…",
+    "bm": "Menukar…"
+  },
+  "menu.incompleteWarning": {
+    "en": "No recipe fits your filters for: {slots}. Loosen your allergen, cuisine or dislike filters.",
+    "zh": "以下餐次没有符合筛选条件的食谱：{slots}。请放宽过敏原、菜系或不喜欢的选项。",
+    "bm": "Tiada resipi yang sesuai dengan penapis anda untuk: {slots}. Longgarkan penapis alahan, masakan atau makanan tidak digemari."
+  },
+  "menu.slotEmpty": {
+    "en": "No recipe fits your filters",
+    "zh": "没有符合筛选条件的食谱",
+    "bm": "Tiada resipi sesuai dengan penapis"
+  },
   "menu.dayLabel": {
     "en": "Day {n}",
     "zh": "第 {n} 天",
@@ -404,6 +424,31 @@ export const I18N = {
     "en": "Over budget by RM {amount}",
     "zh": "超出预算 RM {amount}",
     "bm": "Melebihi bajet sebanyak RM {amount}"
+  },
+  "menu.summary.budgetInfeasible": {
+    "en": "The cheapest plan we found costs RM {n}. Raise your budget, or reduce days, family size or filters.",
+    "zh": "我们找到的最便宜方案需要 RM {n}。请提高预算，或减少天数、人数或筛选条件。",
+    "bm": "Pelan termurah yang kami jumpa berharga RM {n}. Naikkan bajet, atau kurangkan hari, bilangan ahli atau penapis."
+  },
+  "plan.budgetPerPersonDay": {
+    "en": "≈ RM {n} per person per day",
+    "zh": "约每人每天 RM {n}",
+    "bm": "≈ RM {n} seorang sehari"
+  },
+  "plan.budgetAdjusted": {
+    "en": "Budget adjusted to keep about RM {n} per person per day",
+    "zh": "已调整预算，保持约每人每天 RM {n}",
+    "bm": "Bajet diselaraskan untuk kekal kira-kira RM {n} seorang sehari"
+  },
+  "plan.budgetRaisedToMin": {
+    "en": "Budget raised to RM {n}, the cheapest plan we found for these settings",
+    "zh": "预算已调高至 RM {n}，这是当前设置下我们找到的最便宜方案",
+    "bm": "Bajet dinaikkan kepada RM {n}, pelan termurah yang kami jumpa untuk tetapan ini"
+  },
+  "plan.minBudgetHint": {
+    "en": "Cheapest plan we found for these settings: RM {n}",
+    "zh": "当前设置下我们找到的最便宜方案：RM {n}",
+    "bm": "Pelan termurah yang kami jumpa untuk tetapan ini: RM {n}"
   },
   "menu.summary.dailyAvg": {
     "en": "Per-Person Daily Avg",
@@ -704,6 +749,11 @@ export const I18N = {
     "en": "No other compliant recipe is available for this meal slot.",
     "zh": "该餐次没有其他符合条件的替代食谱。",
     "bm": "Tiada resipi lain yang sesuai untuk waktu makan ini."
+  },
+  "alert.swapBlockedBudget": {
+    "en": "No swap fits your budget.",
+    "zh": "没有符合预算的替换方案。",
+    "bm": "Tiada pertukaran yang sesuai dengan bajet anda."
   },
   "alert.storageError": {
     "en": "Unable to save to browser storage. Changes will only last for this session.",

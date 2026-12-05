@@ -752,5 +752,254 @@ export const RECIPE_STEPS = {
         "Masukkan lobak merah, bayam muda dan sedikit air, kacau hingga lembut, hidang atas nasi dan tabur 4g biji bijan untuk Mangkuk Ayam Pedas Sayur."
       ]
     }
+  },
+  "r19": {
+    "tools": {
+      "en": [
+        "Rice cooker",
+        "Non-stick pan",
+        "Bowl",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "电饭煲",
+        "不粘锅",
+        "碗",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Periuk nasi",
+        "Kuali tidak melekat",
+        "Mangkuk",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse and cook 90g brown rice (raw); wash 70g baby spinach and 40g carrot, then thinly slice the carrot, and mince 5g garlic.",
+        "Beat 1.5 omega eggs in a bowl; heat 4ml olive oil in a non-stick pan, pour in the eggs, and cook through until fully set, then remove.",
+        "Saute the garlic and carrot in the same pan until fragrant, add the baby spinach and stir until wilted, then add 6ml low-sodium soy sauce.",
+        "Return the cooked eggs, break the rice in and toss everything until piping hot, and serve as Egg Fried Rice with Spinach."
+      ],
+      "zh": [
+        "淘洗并煮熟90g糙米；洗净70g菠菜和40g胡萝卜，将胡萝卜切薄片，5g蒜头切末。",
+        "在碗中打散1.5个鸡蛋；不粘锅热4ml橄榄油倒入蛋液，彻底煮熟至完全凝固后盛出。",
+        "同锅爆香蒜末，下入胡萝卜炒软，再加菠菜炒至变软，加入6ml低钠酱油。",
+        "倒回熟鸡蛋和糙米饭，翻炒至滚烫即成菠菜蛋炒饭。"
+      ],
+      "bm": [
+        "Basuh dan tanak 90g beras perang; cuci 70g bayam muda dan 40g lobak merah, hiris nipis lobak merah, dan cincang 5g bawang putih.",
+        "Pukul 1.5 biji telur omega di dalam mangkuk; panaskan 4ml minyak zaitun dalam kuali tidak melekat, tuang telur dan masak hingga betul-betul masak dan tidak cair, lalu angkat.",
+        "Tumis bawang putih dan lobak merah dalam kuali sama hingga wangi, masukkan bayam muda dan kacau hingga layu, kemudian tambah 6ml kicap rendah garam.",
+        "Masukkan semula telur yang telah dimasak bersama nasi, goreng semuanya hingga panas betul, dan hidang sebagai Nasi Goreng Telur Bayam."
+      ]
+    }
+  },
+  "r20": {
+    "tools": {
+      "en": [
+        "Rice cooker",
+        "Non-stick pan",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "电饭煲",
+        "不粘锅",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Periuk nasi",
+        "Kuali tidak melekat",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse and cook 90g brown rice (raw); wash and chop 120g tomatoes and 30g yellow onion, and mince 5g garlic, then cube 110g tempeh.",
+        "Heat 4ml olive oil in a non-stick pan and pan-fry the tempeh until lightly golden and heated through, then set aside.",
+        "Saute the yellow onion and garlic in the same pan until fragrant, add the tomatoes and cook until soft and saucy, then stir in 6ml low-sodium soy sauce.",
+        "Return the tempeh and simmer 2 minutes until piping hot, and serve over rice as Tempeh Tomato Rice."
+      ],
+      "zh": [
+        "淘洗并煮熟90g糙米；洗净切块120g番茄和30g洋葱，5g蒜头切末，将110g天贝切块。",
+        "不粘锅热4ml橄榄油，将天贝煎至表面微黄且内部热透后盛出。",
+        "同锅爆香洋葱和蒜末，加入番茄炒至软烂出汁，拌入6ml低钠酱油。",
+        "倒回天贝再煮2分钟至滚烫，铺在糙米饭上即成天贝番茄饭。"
+      ],
+      "bm": [
+        "Basuh dan tanak 90g beras perang; cuci dan potong 120g tomato serta 30g bawang kuning, cincang 5g bawang putih, lalu potong dadu 110g tempe.",
+        "Panaskan 4ml minyak zaitun dalam kuali tidak melekat dan goreng tempe hingga sedikit keperangan dan panas sekata, kemudian angkat.",
+        "Tumis bawang kuning dan bawang putih dalam kuali sama hingga wangi, masukkan tomato dan masak hingga lembut berkuah, kemudian gaul dengan 6ml kicap rendah garam.",
+        "Masukkan semula tempe dan reneh 2 minit hingga panas betul, dan hidang atas nasi sebagai Nasi Tempe Tomato."
+      ]
+    }
+  },
+  "r21": {
+    "tools": {
+      "en": [
+        "Pot",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "煮锅",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Periuk",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash 60g mushrooms and 50g baby spinach, slice the mushrooms, cube 150g firm tofu, and julienne 8g ginger.",
+        "Bring a pot of water with the ginger to a boil, add 75g wholewheat noodles, and cook for 5-6 minutes until nearly tender.",
+        "Add the mushrooms and firm tofu, simmer 3-4 minutes until the tofu is heated through, then stir in 6ml low-sodium soy sauce.",
+        "Add the baby spinach and cook until just wilted and piping hot, and serve as Tofu Mushroom Noodle Soup."
+      ],
+      "zh": [
+        "洗净60g蘑菇和50g菠菜，将蘑菇切片，150g豆腐切小块，8g姜切细丝。",
+        "煮锅加水放入姜丝烧开，下入75g全麦面煮5至6分钟至八分熟。",
+        "放入蘑菇和豆腐续煮3至4分钟至豆腐热透，拌入6ml低钠酱油。",
+        "加入菠菜煮至变软断生且滚烫，即可享用豆腐蘑菇汤面。"
+      ],
+      "bm": [
+        "Cuci 60g cendawan dan 50g bayam muda, hiris cendawan, potong dadu 150g tauhu keras, dan hiris halus 8g halia.",
+        "Didihkan air bersama halia dalam periuk, masukkan 75g mi gandum penuh dan rebus 5-6 minit hingga hampir lembut.",
+        "Masukkan cendawan dan tauhu keras, reneh 3-4 minit hingga tauhu panas sekata, kemudian gaul dengan 6ml kicap rendah garam.",
+        "Tambahkan bayam muda dan masak hingga layu dan panas betul, lalu hidang sebagai Mi Sup Tauhu Cendawan."
+      ]
+    }
+  },
+  "r22": {
+    "tools": {
+      "en": [
+        "Small pot",
+        "Non-stick pan",
+        "Bowl",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "小煮锅",
+        "不粘锅",
+        "碗",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Periuk kecil",
+        "Kuali tidak melekat",
+        "Mangkuk",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash and cube 110g sweet potato, then boil or steam it in a small pot for 8-10 minutes until tender.",
+        "Beat 2 omega eggs in a bowl; heat 3ml olive oil in a non-stick pan over medium heat.",
+        "Add the tender sweet potato and 60g baby spinach to the pan and stir until the spinach is wilted.",
+        "Pour in the beaten omega eggs, scramble gently for 2-3 minutes to cook through completely until fully set with no runny parts, and serve Sweet Potato Spinach Egg Scramble hot."
+      ],
+      "zh": [
+        "洗净110g番薯切丁，放入小煮锅煮或蒸8至10分钟至软熟。",
+        "在碗中打散2个鸡蛋；不粘锅中火加热3ml橄榄油。",
+        "放入软熟的番薯和60g菠菜，翻炒至菠菜变软。",
+        "淋入蛋液轻轻翻炒2至3分钟，务必彻底煮熟至完全凝固无流动蛋液，即可盛盘享用番薯菠菜炒蛋。"
+      ],
+      "bm": [
+        "Cuci dan potong dadu 110g ubi keledek, kemudian rebus atau kukus dalam periuk kecil selama 8-10 minit hingga lembut.",
+        "Pukul 2 biji telur omega di dalam mangkuk; panaskan 3ml minyak zaitun dalam kuali tidak melekat dengan api sederhana.",
+        "Masukkan ubi keledek yang telah lembut bersama 60g bayam muda ke dalam kuali dan kacau hingga bayam layu.",
+        "Tuang telur omega yang telah dipukul, kacau perlahan selama 2-3 minit supaya masak hingga betul-betul masak dan tidak berair, lalu hidang Telur Hancur Ubi Keledek Bayam panas-panas."
+      ]
+    }
+  },
+  "r23": {
+    "tools": {
+      "en": [
+        "Non-stick pan",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "不粘锅",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Kuali tidak melekat",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Wash 50g Japanese cucumber and 60g tomatoes, pat dry, and slice them thinly.",
+        "In a clean bowl, mix 100g Greek yogurt with the sliced cucumber and tomatoes to make the filling.",
+        "Warm 1 wholemeal wrap briefly in a non-stick pan over low heat until soft and pliable, then transfer to a plate.",
+        "Spoon the yogurt filling onto the wrap, roll tightly, and serve Yogurt Cucumber Tomato Wrap immediately."
+      ],
+      "zh": [
+        "洗净50g黄瓜和60g番茄并沥干水分，切成薄片。",
+        "在干净碗中将100g希腊酸奶与黄瓜片和番茄片拌匀成馅料。",
+        "将1张全麦卷饼放入不粘锅小火略微加热至变软，盛出放盘中。",
+        "舀入酸奶馅料，卷紧，立即享用酸奶黄瓜番茄卷饼。"
+      ],
+      "bm": [
+        "Cuci 50g timun Jepun serta 60g tomato, toskan hingga kering, dan hiris nipis.",
+        "Di dalam mangkuk bersih, gaul 100g yogurt Greek bersama hirisan timun dan tomato untuk menjadi inti.",
+        "Panaskan sekejap 1 keping kulit wrap gandum penuh dalam kuali tidak melekat dengan api kecil hingga lembut, kemudian pindahkan ke pinggan.",
+        "Sudukan inti yogurt ke atas kulit wrap, gulung kemas, dan hidang Wrap Yogurt Timun Tomato terus."
+      ]
+    }
+  },
+  "r24": {
+    "tools": {
+      "en": [
+        "Small pot",
+        "Knife",
+        "Chopping board"
+      ],
+      "zh": [
+        "小煮锅",
+        "菜刀",
+        "砧板"
+      ],
+      "bm": [
+        "Periuk kecil",
+        "Pisau",
+        "Papan pemotong"
+      ]
+    },
+    "steps": {
+      "en": [
+        "Rinse 60g brown rice; wash 60g baby spinach and 40g carrot, thinly slice the carrot, and julienne 8g ginger.",
+        "Place the brown rice in a small pot with plenty of water, the ginger, and the carrot, and bring to a boil.",
+        "Reduce the heat and simmer 25-30 minutes, stirring occasionally, until the rice is soft and the porridge is creamy.",
+        "Stir in the baby spinach and cook 1-2 minutes until just wilted and piping hot, and serve as Ginger Spinach Rice Porridge."
+      ],
+      "zh": [
+        "淘洗60g糙米；洗净60g菠菜和40g胡萝卜，将胡萝卜切薄片，8g姜切细丝。",
+        "将糙米放入小煮锅，加足量清水、姜丝和胡萝卜，大火烧开。",
+        "转小火熬煮25至30分钟，期间偶尔搅拌，至米粒软烂、粥呈绵滑状。",
+        "放入菠菜再煮1至2分钟至变软断生且滚烫，即可享用姜香菠菜粥。"
+      ],
+      "bm": [
+        "Basuh 60g beras perang; cuci 60g bayam muda dan 40g lobak merah, hiris nipis lobak merah, dan hiris halus 8g halia.",
+        "Masukkan beras perang ke dalam periuk kecil bersama air yang banyak, halia dan lobak merah, kemudian didihkan.",
+        "Kecilkan api dan reneh 25-30 minit sambil sesekali dikacau hingga beras lembut dan bubur berkrim.",
+        "Gaul masuk bayam muda dan masak 1-2 minit hingga layu dan panas betul, lalu hidang sebagai Bubur Nasi Halia Bayam."
+      ]
+    }
   }
 };

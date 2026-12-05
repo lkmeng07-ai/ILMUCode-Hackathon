@@ -7,9 +7,9 @@ import { t, getText } from '../js/i18n.js';
 
 const LANGS = ['en', 'zh', 'bm'];
 
-test('exactly 33 ingredients and 18 recipes exist', () => {
+test('exactly 33 ingredients and 24 recipes exist', () => {
   assert.equal(Object.keys(INGREDIENTS).length, 33);
-  assert.equal(RECIPES.length, 18);
+  assert.equal(RECIPES.length, 24);
   for (const r of RECIPES) {
     for (const item of r.ingredients) {
       assert.ok(INGREDIENTS[item.id], `recipe ${r.id} references unknown ingredient ${item.id}`);

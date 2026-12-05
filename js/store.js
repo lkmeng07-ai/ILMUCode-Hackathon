@@ -1,6 +1,7 @@
 // js/store.js — persistence layer. All localStorage access lives here, never in logic.js.
 
 const STORAGE_KEY = 'serenePantry_v1';
+const MAX_MEMBERS = 8;
 
 function getDefaultState() {
   return {
@@ -22,12 +23,20 @@ function getDefaultState() {
       { id: 'm4', name: 'Kakak', dislikes: [], note: 'Cooks 3 meals' },
     ],
     menu: [],
+    leftovers: [],
     fridge: [],
     inCart: {},
+    // Derived by the budget solver (generateMenuWithStatus/ensureMenuWithinBudget); persisted
+    // alongside the menu so a reload keeps the infeasible notice until the menu is regenerated.
+    budgetInfeasible: false,
+    minBudgetRM: null,
+    // Derived by menu generation; persisted so a reload keeps slot-completion warnings.
+    missingSlots: [],
+    incompleteMenu: false,
   };
 }
 
-const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'fridge'];
+const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'leftovers', 'fridge', 'missingSlots'];
 const NUMBER_KEYS = ['days', 'family', 'budget', 'weight', 'proteinMult'];
 
 function coerceState(saved) {
@@ -45,14 +54,33 @@ function coerceState(saved) {
   if (saved.inCart && typeof saved.inCart === 'object' && !Array.isArray(saved.inCart)) {
     base.inCart = saved.inCart;
   }
+  if (typeof saved.budgetInfeasible === 'boolean') base.budgetInfeasible = saved.budgetInfeasible;
+  if (typeof saved.minBudgetRM === 'number' && Number.isFinite(saved.minBudgetRM)) {
+    base.minBudgetRM = saved.minBudgetRM;
+  }
+  if (typeof saved.incompleteMenu === 'boolean') base.incompleteMenu = saved.incompleteMenu;
   return base;
+}
+
+function sanitizeMembers(savedMembers, defaultMembers) {
+  if (!Array.isArray(savedMembers)) return defaultMembers;
+  const cleaned = [];
+  for (const entry of savedMembers) {
+    if (!entry || typeof entry !== 'object' || typeof entry.id !== 'string') continue;
+    if (cleaned.some((m) => m.id === entry.id)) continue;
+    cleaned.push(entry);
+  }
+  if (cleaned.length > MAX_MEMBERS || cleaned.length === 0) return defaultMembers;
+  return cleaned;
 }
 
 function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return getDefaultState();
-    return coerceState(JSON.parse(raw));
+    const state = coerceState(JSON.parse(raw));
+    state.members = sanitizeMembers(state.members, getDefaultState().members.map((m) => ({ ...m })));
+    return state;
   } catch {
     return getDefaultState();
   }

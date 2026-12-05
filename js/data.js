@@ -74,4 +74,10 @@ export const RECIPES = [
   rec('r16', 'W', 'B', 5, 0, ['P', 'W'], '🥛', 'cream-lightblue', 'Yogurt Oat Bowl', '酸奶燕麦碗', 'Mangkuk Oat Yogurt', [['yogurt', 160], ['oats', 45], ['milk', 60], ['sesame', 4]]),
   rec('r17', 'W', 'BL', 10, 10, ['P'], '🌯', 'cream-coral', 'Lemon Chicken Wrap', '柠檬鸡肉卷饼', 'Wrap Ayam Lemon', [['chicken', 130], ['wrap', 1], ['lettuce', 60], ['cucumber', 50], ['tomato', 50], ['lemon', 0.2]]),
   rec('r18', 'K', 'LD', 12, 12, ['P'], '🌶️', 'rose-coral', 'Spicy Chicken Veggie Bowl', '韩式辣鸡拌饭', 'Mangkuk Ayam Pedas Sayur', [['chicken', 145], ['rice', 90], ['spinach', 70], ['carrot', 50], ['chili', 10], ['sesame', 4]]),
+  rec('r19', 'C', 'LD', 10, 12, ['S', 'T'], '🍳', 'rose-coral', 'Egg Fried Rice with Spinach', '菠菜蛋炒饭', 'Nasi Goreng Telur Bayam', [['rice', 90], ['eggs', 1.5], ['spinach', 70], ['carrot', 40], ['garlic', 5], ['oliveoil', 4], ['soysauce', 6]]),
+  rec('r20', 'H', 'LD', 12, 18, ['G', 'S'], '🍠', 'cream-coral', 'Tempeh Tomato Rice', '天贝番茄饭', 'Nasi Tempe Tomato', [['tempeh', 110], ['tomato', 120], ['onion', 30], ['garlic', 5], ['rice', 90], ['soysauce', 6], ['oliveoil', 4]]),
+  rec('r21', 'C', 'LD', 10, 12, ['S', 'T'], '🍜', 'lightblue-cream', 'Tofu Mushroom Noodle Soup', '豆腐蘑菇汤面', 'Mi Sup Tauhu Cendawan', [['tofu', 150], ['mushroom', 60], ['noodles', 75], ['spinach', 50], ['ginger', 8], ['soysauce', 6]]),
+  rec('r22', 'C', 'BL', 8, 8, ['P', 'T'], '🍳', 'rose-coral', 'Sweet Potato Spinach Egg Scramble', '番薯菠菜炒蛋', 'Telur Hancur Ubi Keledek Bayam', [['eggs', 2], ['sweetpotato', 110], ['spinach', 60], ['oliveoil', 3]]),
+  rec('r23', 'W', 'BL', 5, 0, ['P', 'W'], '🥛', 'cream-lightblue', 'Yogurt Cucumber Tomato Wrap', '酸奶黄瓜番茄卷饼', 'Wrap Yogurt Timun Tomato', [['wrap', 1], ['yogurt', 100], ['cucumber', 50], ['tomato', 60]]),
+  rec('r24', 'C', 'BD', 10, 12, ['S', 'T'], '🍜', 'lightblue-cream', 'Ginger Spinach Rice Porridge', '姜香菠菜粥', 'Bubur Nasi Halia Bayam', [['rice', 60], ['ginger', 8], ['spinach', 60], ['carrot', 40]]),
 ];

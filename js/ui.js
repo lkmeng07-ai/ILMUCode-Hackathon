@@ -4,6 +4,7 @@ import { renderPlanView } from './ui-plan.js';
 import { renderMenuView } from './ui-menu.js';
 import { renderFridgeView } from './ui-fridge.js';
 import { renderGroceriesView } from './ui-groceries.js';
+import { renderRecipesView } from './ui-recipes.js';
 
 const TABS = ['plan', 'menu', 'fridge', 'groceries'];
 const LANGS = ['en', 'zh', 'bm'];
@@ -65,6 +66,10 @@ export function renderActiveView(state, handlers) {
   }
   if (state.activeTab === 'fridge') {
     renderFridgeView(container, state, handlers);
+    return;
+  }
+  if (state.activeTab === 'recipes') {
+    renderRecipesView(container, state, handlers);
     return;
   }
   renderGroceriesView(container, state, handlers);

@@ -348,6 +348,180 @@ input[type="range"]::-moz-range-thumb {
   .spinner { animation: none; }
 }
 
+/* ---------- Menu: day headers, 3-col card grid, dish banners & actions ---------- */
+
+.menu-day-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.menu-day-header h3,
+.menu-day-header h4 { flex: 1; min-width: 0; }
+.pax-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  flex: none;
+}
+
+.menu-cards-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.dish-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 120px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #F6E7C8 0%, #F2C6C2 55%, #F08A7E 100%);
+  overflow: hidden;
+}
+.dish-banner svg {
+  width: 72px;
+  height: 72px;
+  display: block;
+}
+
+.dish-actions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.dish-actions-grid button {
+  min-height: var(--tap);
+  padding: 0 12px;
+  text-align: center;
+  background: var(--cards);
+  color: var(--ink);
+  border: 1px solid rgba(37, 41, 50, 0.18);
+  font-size: 14px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dish-actions-grid button:hover { background: var(--canvas); }
+.dish-actions-grid .btn-coral,
+.dish-actions-grid button.btn-coral {
+  background: #E68A7C;
+  color: #fff;
+  border-color: #F2C6C2;
+  font-weight: 600;
+}
+.dish-actions-grid .btn-coral:hover { background: var(--coral-hover); }
+
+@media (min-width: 1024px) {
+  .menu-cards-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------- Leftovers: eat-first cards + assign-to-menu ---------- */
+
+.leftovers-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .leftovers-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.leftover-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+  background: #FAF3E3;
+  box-shadow: var(--shadow);
+}
+.leftover-card .leftover-info { flex: 1; min-width: 0; }
+.eat-first-pill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: #E68A7C;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  flex: none;
+}
+.btn-assign-menu {
+  width: 100%;
+  min-height: var(--tap);
+  background: var(--coral);
+  color: #fff;
+}
+.btn-assign-menu:hover { background: var(--coral-hover); }
+
+/* ---------- Fridge: urgent / fresh split columns ---------- */
+
+.fridge-split-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .fridge-split-grid { grid-template-columns: 1fr 1fr; }
+}
+.fridge-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+}
+.fridge-col-urgent { background: #FDF2F0; }
+.fridge-col-fresh { background: #F3F6F9; }
+.fridge-col h3, .fridge-col h4 { margin-bottom: 2px; }
+.fridge-item-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--cards);
+  box-shadow: 0 2px 8px rgba(37, 41, 50, 0.08);
+}
+.fridge-item-card .fridge-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+
+/* ---------- modal dialogs ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(37, 41, 50, 0.45);
+}
+.modal-card {
+  width: 100%;
+  max-width: 480px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 16px;
+  border-radius: var(--radius);
+  background: var(--cards);
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 /* ---------- Fridge view ---------- */
 
 #fridge-add-form { display: grid; gap: 10px; margin-top: 12px; }

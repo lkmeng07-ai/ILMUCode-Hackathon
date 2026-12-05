@@ -326,7 +326,6 @@ input[type="range"]::-moz-range-thumb {
   border: 3px solid var(--blue);
   border-top-color: var(--coral);
   border-radius: 50%;
-  animation: spinner-rotate 0.8s linear infinite;
 }
 
 .spinner {
@@ -336,17 +335,10 @@ input[type="range"]::-moz-range-thumb {
   border: 3px solid var(--blue);
   border-top-color: var(--coral);
   border-radius: 50%;
-  animation: spinner-rotate 0.8s linear infinite;
 }
 .menu-loading-full .spinner { width: 24px; height: 24px; }
 
-@keyframes spinner-rotate {
-  to { transform: rotate(360deg); }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .spinner,
-  .loading-spinner { animation: none; }
   .meal-card.is-loading,
   .menu-loading-full { animation: none; }
 }

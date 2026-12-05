@@ -23,6 +23,7 @@ function getDefaultState() {
       { id: 'm4', name: 'Kakak', dislikes: [], note: 'Cooks 3 meals' },
     ],
     menu: [],
+    leftovers: [],
     fridge: [],
     inCart: {},
     // Derived by the budget solver (generateMenuWithStatus/ensureMenuWithinBudget); persisted
@@ -35,7 +36,7 @@ function getDefaultState() {
   };
 }
 
-const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'fridge', 'missingSlots'];
+const ARRAY_KEYS = ['allergens', 'cuisines', 'goals', 'members', 'menu', 'leftovers', 'fridge', 'missingSlots'];
 const NUMBER_KEYS = ['days', 'family', 'budget', 'weight', 'proteinMult'];
 
 function coerceState(saved) {

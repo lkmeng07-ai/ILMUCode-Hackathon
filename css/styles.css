@@ -594,6 +594,73 @@ input[type="range"]::-moz-range-thumb {
   background: var(--cards);
 }
 
+/* ---------- Healthy Recipes view ---------- */
+
+.recipes-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+.recipes-header-row > div:first-child { flex: 1 1 auto; min-width: 0; }
+.recipes-search-input {
+  flex: 1 1 100%;
+  max-width: 320px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 999px;
+}
+
+.recipes-filters-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filter-chip {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid rgba(37, 41, 50, 0.18);
+  border-radius: 999px;
+  background: var(--cards);
+  color: var(--ink);
+  cursor: pointer;
+}
+.filter-chip[aria-pressed="true"] { border-color: var(--ink); }
+.filter-chip.scope[aria-pressed="true"] { background: var(--cream); }
+.filter-chip.meal[aria-pressed="true"] { background: #CFE2F3; }
+
+.recipes-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+@media (min-width: 768px) {
+  .recipes-header-row { flex-wrap: nowrap; }
+  .recipes-header-row > div:first-child { flex: 1; }
+  .recipes-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1024px) {
+  .recipes-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.recipe-card-actions-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.recipe-card-actions-3 button {
+  min-height: var(--tap);
+  padding: 0 8px;
+  text-align: center;
+  font-size: 13px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.recipe-card-actions-3 button.btn-coral { background: #E68A7C; color: #fff; font-weight: 600; }
+.recipe-card-actions-3 button.btn-coral:hover { background: var(--coral-hover); }
+
 /* ---------- recipe emoji gradient banner ---------- */
 
 .recipe-banner {
@@ -659,11 +726,14 @@ input[type="range"]::-moz-range-thumb {
 }
 #bottom-nav .tab {
   flex: 1;
+  min-width: 0;
+  padding: 6px 4px;
   min-height: 60px;
   border-radius: 0;
   background: transparent;
   color: var(--muted);
-  font-size: 13px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
 }
 #bottom-nav .tab[aria-current="page"] { color: var(--coral-hover); font-weight: 600; }
 

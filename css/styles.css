@@ -300,11 +300,25 @@ input[type="range"]::-moz-range-thumb {
 .meal-card-loading {
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
+  min-height: 64px;
+  padding: 12px;
   color: var(--muted);
   font-size: 13px;
 }
-.meal-card.is-loading .meal-card-loading { flex: none; }
+.meal-card.is-loading { background: var(--cards); border-radius: var(--radius); box-shadow: var(--shadow); }
+.meal-card.is-loading .meal-card-loading { flex: 1; }
+
+.loading-spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 3px solid var(--blue);
+  border-top-color: var(--coral);
+  border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
+}
 
 .spinner {
   width: 18px;
@@ -322,7 +336,8 @@ input[type="range"]::-moz-range-thumb {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .spinner { animation: none; }
+  .spinner,
+  .loading-spinner { animation: none; }
   .meal-card.is-loading,
   .menu-loading-full { animation: none; }
 }

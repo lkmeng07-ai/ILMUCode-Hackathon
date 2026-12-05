@@ -12,11 +12,10 @@ const rm = (n) => `RM ${Math.round(n)}`;
 // localized to every supported language per the en|zh|bm rule.
 const LOADING = {
   full: { en: 'Building your menu…', zh: '正在生成菜单…', bm: 'Menyediakan menu anda…' },
-  card: { en: 'Finding a new meal…', zh: '正在寻找新菜式…', bm: 'Mencari juadah baharu…' },
 };
 
 const isSwapLoadingAt = (state, dayIdx, slot) =>
-  state.menuLoading?.type === 'swap' && state.menuLoading.dayIdx === dayIdx && state.menuLoading.slot === slot;
+  state.menuLoading?.type === 'swap' && Number(state.menuLoading.dayIdx) === dayIdx && state.menuLoading.slot === slot;
 
 function renderSummaryCard(state, lang) {
   const s = calculateMenuSummary(state);
@@ -95,11 +94,11 @@ function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
 
 // Swap-in-progress placeholder: replaces only the targeted meal card's content so the
 // rest of the day grid stays readable while the alternative is being picked.
-function renderSwapLoadingCard(lang, dayIdx, slot) {
-  return `<article class="card meal-card">
-    <div class="menu-loading menu-loading-card" role="status" aria-live="polite">
-      <span class="spinner" aria-hidden="true"></span>
-      <p class="muted">${escapeHtml(getText(LOADING.card, lang))}</p>
+function renderSwapLoadingCard(state, lang) {
+  return `<article class="card meal-card is-loading" aria-busy="true">
+    <div class="meal-card-loading" role="status" aria-live="polite">
+      <span class="loading-spinner" aria-hidden="true"></span>
+      <p class="muted">${escapeHtml(t(lang, 'menu.swapping'))}</p>
     </div>
   </article>`;
 }
@@ -141,7 +140,7 @@ function renderBlockedCard(lang, dayIdx, slot) {
 function renderDaySection(state, lang, dayIdx) {
   const day = state.menu[dayIdx] || {};
   const cards = SLOTS.map((slot) => {
-    if (isSwapLoadingAt(state, dayIdx, slot)) return renderSwapLoadingCard(lang, dayIdx, slot);
+    if (isSwapLoadingAt(state, dayIdx, slot)) return renderSwapLoadingCard(state, lang);
     const id = day[slot] || null;
     if (id === null) return renderNullSlotCard(lang, dayIdx, slot);
     const recipe = RECIPE_BY_ID.get(id);

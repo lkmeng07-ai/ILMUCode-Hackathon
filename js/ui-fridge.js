@@ -105,17 +105,17 @@ function renderLeftoverCard(lo, lang, state) {
   const title = recipe ? `${recipe.emoji} ${getText(recipe.name, lang)}` : String(lo.recipeId);
   const kcal = recipeKcalPerPax(recipe, state);
   const portions = Math.max(0, Number(lo.portions) || 0);
-  return `<article class="card leftovers-row" data-lo-uid="${escapeHtml(lo.uid)}">
-    <div style="display:flex;align-items:center;gap:8px;">
-      <span class="badge" style="background:var(--coral,#F2735E);color:#fff;">${escapeHtml(t(lang, 'fridge.eatMeFirstBadge'))}</span>
-      <span style="flex:1;"></span>
-      <button type="button" class="secondary" data-action="delete-leftover" data-lo-uid="${escapeHtml(lo.uid)}"
-        aria-label="${escapeHtml(t(lang, 'fridge.btn.delete'))} — ${escapeHtml(title)}" style="min-width:44px;min-height:44px;">X</button>
+  return `<article class="leftover-card" data-lo-uid="${escapeHtml(lo.uid)}">
+    <div class="leftover-top-row">
+      <span class="eat-first-pill">${escapeHtml(t(lang, 'fridge.eatMeFirstBadge'))}</span>
+      <button type="button" class="leftover-delete" data-action="delete-leftover" data-lo-uid="${escapeHtml(lo.uid)}"
+        aria-label="${escapeHtml(t(lang, 'fridge.btn.delete'))} — ${escapeHtml(title)}">✕</button>
     </div>
-    <strong>${escapeHtml(title)}</strong>
-    <p class="muted" style="margin:4px 0;">${portions} ${escapeHtml(t(lang, 'fridge.portionsRemaining'))} · ${kcal} ${escapeHtml(t(lang, 'fridge.kcalPerPax'))}</p>
-    <button type="button" class="assign-leftover-btn" data-action="open-assign" data-lo-uid="${escapeHtml(lo.uid)}"
-      style="width:100%;min-height:44px;margin-top:6px;">
+    <div class="leftover-info">
+      <strong>${escapeHtml(title)}</strong>
+      <p class="muted small">${portions} ${escapeHtml(t(lang, 'fridge.portionsRemaining'))} · ${kcal} ${escapeHtml(t(lang, 'fridge.kcalPerPax'))}</p>
+    </div>
+    <button type="button" class="btn-assign-menu" data-action="open-assign" data-lo-uid="${escapeHtml(lo.uid)}">
       ${escapeHtml(t(lang, 'fridge.assignInMenu'))} →</button>
   </article>`;
 }
@@ -125,6 +125,7 @@ function renderLeftoversSection(lang, state) {
   const cards = leftovers.length === 0
     ? `<p class="muted">${escapeHtml(t(lang, 'fridge.emptyState'))}</p>`
     : `<div class="leftovers-list">${leftovers.map((lo) => renderLeftoverCard(lo, lang, state)).join('')}</div>`;
+  // (leftovers-list renders the .leftover-card grid: 1 column mobile, 2 columns >= 768px.)
   return `<section class="card" aria-label="${escapeHtml(t(lang, 'fridge.cookedLeftoversTitle'))}">
     <h2>${escapeHtml(t(lang, 'fridge.cookedLeftoversTitle'))}</h2>
     ${cards}
@@ -136,22 +137,20 @@ function renderFridgeItemCard(entry, lang) {
   const name = ing ? optionLabel(ing, lang) : String(entry.id);
   const qtyLabel = `${t(lang, 'fridge.qtyLabel')} — ${name}`;
   const unit = ing ? ing.unit : '';
-  return `<article class="fridge-item-card" data-uid="${escapeHtml(entry.uid)}" style="display:flex;flex-direction:column;gap:6px;padding:10px;">
-    <div style="display:flex;align-items:center;gap:8px;">
+  return `<article class="fridge-item-card" data-uid="${escapeHtml(entry.uid)}">
+    <div class="fridge-item-info">
       <span class="fridge-item-name"><strong>${escapeHtml(name)}</strong></span>
-      <button type="button" class="secondary" data-action="delete-fridge"
-        aria-label="${escapeHtml(t(lang, 'fridge.btn.delete'))} — ${escapeHtml(name)}"
-        style="min-width:44px;min-height:44px;margin-left:auto;">X</button>
+      <p class="muted small fridge-stock-hint">Stock: ${entry.qty} ${escapeHtml(unit)} (${escapeHtml(t(lang, 'fridge.autoDeductedHint'))})</p>
     </div>
-    <div style="display:flex;align-items:center;gap:8px;">
+    <div class="fridge-item-controls">
       <input type="number" min="0.1" step="any" inputmode="decimal" value="${entry.qty}" data-qty
-        aria-label="${escapeHtml(qtyLabel)}" style="width:96px;text-align:center;">
-      <select data-status aria-label="${escapeHtml(t(lang, 'fridge.statusLabel'))}" style="flex:1;min-width:0;">
+        aria-label="${escapeHtml(qtyLabel)}">
+      <select data-status aria-label="${escapeHtml(t(lang, 'fridge.statusLabel'))}">
         ${statusOptionHtml(entry.status, lang)}
       </select>
+      <button type="button" class="fridge-item-delete" data-action="delete-fridge"
+        aria-label="${escapeHtml(t(lang, 'fridge.btn.delete'))} — ${escapeHtml(name)}">✕</button>
     </div>
-    <p class="muted" style="margin:0;font-size:0.85em;">
-      Stock: ${entry.qty} ${escapeHtml(unit)} (${escapeHtml(t(lang, 'fridge.autoDeductedHint'))})</p>
   </article>`;
 }
 
@@ -251,7 +250,7 @@ function bindFridgeEvents(container, state, handlers) {
     if (!(qty > 0)) return;
     handlers.onFridgeQtyChange(row.dataset.uid, qty);
     // Keep the "Stock: X unit" hint in sync without touching the focused input.
-    const hint = row.parentElement?.querySelector('.muted');
+    const hint = row.querySelector('.fridge-stock-hint');
     if (hint) hint.textContent = `Stock: ${qty} ${INGREDIENTS[state.fridge.find((f) => f.uid === row.dataset.uid)?.id]?.unit || ''} (${t(state.lang, 'fridge.autoDeductedHint')})`;
   });
 

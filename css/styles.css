@@ -399,15 +399,13 @@ input[type="range"]::-moz-range-thumb {
 }
 .dish-actions-grid button {
   min-height: var(--tap);
-  padding: 0 12px;
+  padding: 8px 6px;
   text-align: center;
   background: var(--cards);
   color: var(--ink);
   border: 1px solid rgba(37, 41, 50, 0.18);
-  font-size: 14px;
+  font-size: 12px;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .dish-actions-grid button:hover { background: var(--canvas); }
 .dish-actions-grid .btn-coral,
@@ -425,13 +423,14 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- Leftovers: eat-first cards + assign-to-menu ---------- */
 
-.leftovers-row {
+/* 1 column mobile; 2 columns on desktop so reheatable-meal cards pair up. */
+.leftovers-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 @media (min-width: 768px) {
-  .leftovers-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .leftovers-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .leftover-card {
   display: flex;
@@ -442,7 +441,27 @@ input[type="range"]::-moz-range-thumb {
   background: #FAF3E3;
   box-shadow: var(--shadow);
 }
+.leftover-top-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Compact X pinned to the top-right corner; margin-left:auto keeps the pill left. */
+.leftover-card .leftover-delete {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  margin-left: auto;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid rgba(37, 41, 50, 0.18);
+  font-size: 14px;
+  line-height: 1;
+}
+.leftover-card .leftover-delete:hover { background: var(--rose); color: var(--ink); }
 .leftover-card .leftover-info { flex: 1; min-width: 0; }
+.leftover-info strong { overflow-wrap: anywhere; }
 .eat-first-pill {
   display: inline-flex;
   align-items: center;
@@ -483,18 +502,47 @@ input[type="range"]::-moz-range-thumb {
 .fridge-col-urgent { background: #FDF2F0; }
 .fridge-col-fresh { background: #F3F6F9; }
 .fridge-col h3, .fridge-col h4 { margin-bottom: 2px; }
+/* Horizontal card row: name + stock hint left, qty + freshness + delete right. */
 .fridge-item-card {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding: 12px 16px;
+  gap: 8px 12px;
+  padding: 10px 12px;
   border-radius: 14px;
   background: var(--cards);
   box-shadow: 0 2px 8px rgba(37, 41, 50, 0.08);
 }
-.fridge-item-card .fridge-item-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fridge-item-info {
+  flex: 1 1 200px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.fridge-item-info .fridge-item-name { overflow-wrap: anywhere; }
+.fridge-stock-hint { margin: 0; }
+.fridge-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  margin-left: auto;
+}
+.fridge-item-controls input { width: 88px; flex: none; text-align: center; }
+.fridge-item-controls select { min-width: 110px; max-width: 160px; }
+/* Compact X delete stays in the right-side control cluster. */
+.fridge-item-controls .fridge-item-delete {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid rgba(37, 41, 50, 0.18);
+  font-size: 14px;
+  line-height: 1;
+}
+.fridge-item-controls .fridge-item-delete:hover { background: var(--rose); color: var(--ink); }
 
 /* ---------- modal dialogs ---------- */
 

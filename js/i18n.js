@@ -109,7 +109,18 @@ Object.assign(I18N, {
   "chipLessOilSalt": { en: "Less oil & salt (-50%)", zh: "少油少盐（油盐减半）", bm: "Kurang minyak & garam (-50%)" },
   "chipLowSugar": { en: "Low sugar (filter)", zh: "低糖控糖（过滤含糖食谱）", bm: "Kurang gula (tapis resipi manis)" },
   "chipSoftFood": { en: "Soft texture (+5m cook)", zh: "软烂易嚼（多焖煮 5 分钟）", bm: "Tekstur lembut (+5 minit masak)" },
-  "chipKidsFriendly": { en: "Kids-friendly", zh: "儿童口味", bm: "Mesra kanak-kanak" }
+  "chipKidsFriendly": { en: "Kids-friendly", zh: "儿童口味", bm: "Mesra kanak-kanak" },
+  // Recipe Detail modal
+  "servingsLabel": { en: "Servings", zh: "份数", bm: "Hidangan" },
+  "ingredientsNeeded": { en: "Ingredients needed", zh: "所需食材", bm: "Bahan diperlukan" },
+  "prepLabel": { en: "Prep", zh: "备料", bm: "Sedia" },
+  "cookLabel": { en: "Cook", zh: "烹饪", bm: "Masak" },
+  "stepsLabel": { en: "Steps", zh: "步骤", bm: "Langkah" },
+  "toolsEquipment": { en: "Tools & Equipment", zh: "所需厨具", bm: "Alatan & Perkakas" },
+  "nutritionPerPerson": { en: "Nutrition Facts (per person)", zh: "营养成分（每人份）", bm: "Fakta Nutrisi (seorang)" },
+  "directionsLabel": { en: "Directions", zh: "烹饪步骤", bm: "Cara Memasak" },
+  "tagHighProtein": { en: "High Protein", zh: "高蛋白", bm: "Tinggi Protein" },
+  "tagLowGi": { en: "Low-GI / Diabetic-Friendly", zh: "低升糖 / 控糖友好", bm: "Rendah GI / Mesra Diabetes" }
 });
 
 // t(lang, key, vars) — translate a key with {varName} token substitution.

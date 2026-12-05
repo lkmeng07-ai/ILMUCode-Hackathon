@@ -197,6 +197,15 @@ const handlers = {
     showToast(t(state.lang, 'fridge.leftoverAssignedToast'));
     renderActiveView(state, handlers);
   },
+  // Custom recipe creator (Recipes view): the ui-recipes modal builds a normalized
+  // RECIPES-shaped entry; here it only needs to be appended, saved and re-rendered.
+  onCreateRecipe(recipe) {
+    if (!Array.isArray(state.customRecipes)) state.customRecipes = [];
+    state.customRecipes.push(recipe);
+    persist();
+    showToast(t(state.lang, 'create.toast.saved'));
+    renderActiveView(state, handlers);
+  },
 };
 
 // Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.

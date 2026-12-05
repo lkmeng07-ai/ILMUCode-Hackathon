@@ -182,6 +182,10 @@ function bindRecipesEvents(container, state, handlers) {
     }
     const button = e.target.closest('[data-action]');
     if (!button) return;
+    if (button.dataset.action === 'openCreate') {
+      openCreateModal(container, state, handlers);
+      return;
+    }
     const recipe = getRecipeById(state, button.dataset.recipe);
     if (button.dataset.action === 'details' && recipe) {
       openRecipeDetailModal(recipe, state);
@@ -230,9 +234,275 @@ export function renderRecipesView(container, state, handlers) {
         value="${escapeHtml(filters.searchQuery)}"
         placeholder="${escapeHtml(t(lang, 'searchRecipesPlaceholder'))}"
         aria-label="${escapeHtml(t(lang, 'searchRecipesPlaceholder'))}">
+      <button type="button" class="btn-coral" data-action="openCreate">${escapeHtml(t(lang, 'create.btn'))}</button>
     </div>
     ${renderFilters(state, lang)}
     <div class="recipes-grid" data-role="recipes-grid">${renderGridInner(state, lang)}</div>
   </section>`;
   bindRecipesEvents(container, state, handlers);
+}
+
+// ---- Create Recipe modal (custom recipes: SPEC_v2.md §4.4 recipe pool) ----
+// Amounts entered here are per person (same convention as RECIPES entries), so the
+// saved recipe plugs directly into getScaledIngredients, grocery math and Cook Mode.
+
+const CUSTOM_CUISINES = ['C', 'W', 'J', 'K', 'H'];
+const CREATE_TOOLS = [
+  { id: 'pan', key: 'create.tool.pan' },
+  { id: 'pot', key: 'create.tool.pot' },
+  { id: 'wok', key: 'create.tool.wok' },
+  { id: 'riceCooker', key: 'create.tool.riceCooker' },
+  { id: 'knife', key: 'create.tool.knife' },
+  { id: 'board', key: 'create.tool.board' },
+];
+
+const ingredientOptions = (lang) => Object.values(INGREDIENTS).map((ing) =>
+  `<option value="${escapeHtml(ing.id)}">${escapeHtml(getText(ing.name, lang))}</option>`).join('');
+
+// Live per-person nutrition preview from the current modal inputs (mirrors
+// computeRecipeNutritionAndAllergens math; presentation only, stays in the UI layer).
+function createModalNutrition(backdrop) {
+  const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  backdrop.querySelectorAll('[data-create="row"]').forEach((row) => {
+    const id = row.querySelector('[data-create="ingredient"]').value;
+    const ing = INGREDIENTS[id];
+    if (!ing) return;
+    const qty = Number(row.querySelector('[data-create="qty"]').value) || 0;
+    const ratio = qty / ing.packQty;
+    totals.kcal += ratio * ing.perPack.kcal;
+    totals.protein += ratio * ing.perPack.protein;
+    totals.carbs += ratio * ing.perPack.carbs;
+    totals.fat += ratio * ing.perPack.fat;
+  });
+  return totals;
+}
+
+function updateNutritionPreview(backdrop) {
+  const n = createModalNutrition(backdrop);
+  const el = backdrop.querySelector('[data-create="nutrition"]');
+  if (!el) return;
+  const fmt = (v) => Math.round(v);
+  el.innerHTML = `
+    <div class="nutri nutri-kcal"><strong>${fmt(n.kcal)}</strong><div class="muted small">${escapeHtml(t(el.dataset.lang, 'create.kcal'))}</div></div>
+    <div class="nutri nutri-protein"><strong>${fmt(n.protein)}g</strong><div class="muted small">${escapeHtml(t(el.dataset.lang, 'create.protein'))}</div></div>
+    <div class="nutri nutri-carbs"><strong>${fmt(n.carbs)}g</strong><div class="muted small">${escapeHtml(t(el.dataset.lang, 'create.carbs'))}</div></div>
+    <div class="nutri nutri-fat"><strong>${fmt(n.fat)}g</strong><div class="muted small">${escapeHtml(t(el.dataset.lang, 'create.fat'))}</div></div>`;
+}
+
+// Normalized ingredient list for saving: { id, amount } with finite per-person qty > 0.
+function createModalIngredients(backdrop) {
+  const list = [];
+  for (const row of backdrop.querySelectorAll('[data-create="row"]')) {
+    const id = row.querySelector('[data-create="ingredient"]').value;
+    const qty = Number(row.querySelector('[data-create="qty"]').value);
+    if (!INGREDIENTS[id] || !Number.isFinite(qty) || qty <= 0) continue;
+    if (list.some((item) => item.id === id)) continue; // same ingredient twice: keep first qty
+    list.push({ id, amount: qty });
+  }
+  return list;
+}
+
+// 4 template steps (one per lang) from the chosen ingredients & tools — Cook Mode's
+// step count is fixed at 4, so both auto-generated and typed steps are normalized to it.
+function autoGenerateStepsFor(ingredients, toolObjs, cookMin, lang) {
+  const items = ingredients.map((item) => {
+    const ing = INGREDIENTS[item.id];
+    return `${item.amount}${ing.unit} ${getText(ing.name, lang)}`;
+  }).join(', ');
+  const toolName = toolObjs.length > 0
+    ? t(lang, toolObjs[0].key)
+    : t(lang, 'create.toolFallback');
+  return [
+    t(lang, 'create.step.prep', { items }),
+    t(lang, 'create.step.heat', { tool: toolName }),
+    t(lang, 'create.step.cook', { items, min: Math.max(5, cookMin || 10) }),
+    t(lang, 'create.step.serve'),
+  ];
+}
+
+const createToolsFrom = (backdrop) => Array.from(backdrop.querySelectorAll('[data-create="tool"][aria-pressed="true"]'))
+  .map((chip) => CREATE_TOOLS.find(({ id }) => id === chip.dataset.value))
+  .filter(Boolean);
+
+function renderCreateModal(state) {
+  const lang = state.lang;
+  const cuisineOptions = CUSTOM_CUISINES.map((c) =>
+    `<option value="${c}" ${c === 'C' ? 'selected' : ''}>${escapeHtml(t(lang, `cuisine.${c}`))}</option>`).join('');
+  const slotChecks = SLOTS.map((slot) =>
+    `<label class="checkbox"><input type="checkbox" data-create="slot" value="${slot}" ${slot === 'D' ? 'checked' : ''}>
+      <span>${escapeHtml(t(lang, `menu.slot.${slot}`))}</span></label>`).join('');
+  const toolChips = CREATE_TOOLS.map(({ id, key }) =>
+    `<button type="button" class="filter-chip" data-create="tool" data-value="${id}"
+      aria-pressed="${id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(t(lang, key))}</button>`).join('');
+  return `<div class="modal-header">
+      <h3>${escapeHtml(t(lang, 'create.title'))}</h3>
+      <button type="button" class="secondary" data-modal-close>✕</button>
+    </div>
+    <div class="create-form" data-create="form">
+      <label class="field">
+        <span>${escapeHtml(t(lang, 'create.dishName'))}</span>
+        <input type="text" data-create="name" maxlength="60">
+      </label>
+      <label class="field">
+        <span>${escapeHtml(t(lang, 'create.cuisine'))}</span>
+        <select data-create="cuisine">${cuisineOptions}</select>
+      </label>
+      <div class="field">
+        <span>${escapeHtml(t(lang, 'create.mealSlots'))}</span>
+        <div class="chip-row">${slotChecks}</div>
+      </div>
+      <div class="create-mins-row">
+        <label class="field">
+          <span>${escapeHtml(t(lang, 'create.prepMin'))}</span>
+          <input type="number" data-create="prepMin" min="0" max="240" value="10">
+        </label>
+        <label class="field">
+          <span>${escapeHtml(t(lang, 'create.cookMin'))}</span>
+          <input type="number" data-create="cookMin" min="0" max="240" value="10">
+        </label>
+      </div>
+      <div class="field">
+        <span>${escapeHtml(t(lang, 'create.ingredients'))}</span>
+        <div data-create="rows"></div>
+        <button type="button" class="secondary" data-create="addRow">${escapeHtml(t(lang, 'create.addIngredient'))}</button>
+      </div>
+      <p class="muted small" style="margin:2px 0 0">${escapeHtml(t(lang, 'create.nutritionPreview'))}</p>
+      <div class="nutrition-quad-grid" data-create="nutrition" data-lang="${lang}"></div>
+      <div class="field">
+        <span>${escapeHtml(t(lang, 'create.tools'))}</span>
+        <div class="recipes-filters-bar">${toolChips}</div>
+      </div>
+      <div class="field">
+        <span>${escapeHtml(t(lang, 'create.steps'))}</span>
+        <textarea data-create="steps" rows="5"
+          placeholder="${escapeHtml(t(lang, 'create.stepsHint'))}"></textarea>
+        <button type="button" class="secondary" data-create="autoSteps">${escapeHtml(t(lang, 'create.autoSteps'))}</button>
+      </div>
+      <button type="button" class="primary" data-create="save">${escapeHtml(t(lang, 'create.save'))}</button>
+    </div>`;
+}
+
+// One dynamic ingredient row: ingredient dropdown + per-person qty + remove button.
+function ingredientRowHtml(lang) {
+  return `<div class="create-ingredient-row" data-create="row">
+    <select data-create="ingredient">${ingredientOptions(lang)}</select>
+    <input type="number" data-create="qty" min="0" step="any" placeholder="${escapeHtml(t(lang, 'create.qtyPerPerson'))}" aria-label="${escapeHtml(t(lang, 'create.qtyPerPerson'))}">
+    <button type="button" class="secondary create-row-remove" data-create="removeRow"
+      aria-label="${escapeHtml(t(lang, 'create.removeIngredient'))}">✕</button>
+  </div>`;
+}
+
+function addIngredientRow(backdrop, state) {
+  const rowsEl = backdrop.querySelector('[data-create="rows"]');
+  if (rowsEl.querySelectorAll('[data-create="row"]').length >= 12) return; // one dish rarely needs more
+  rowsEl.insertAdjacentHTML('beforeend', ingredientRowHtml(state.lang));
+  updateNutritionPreview(backdrop);
+}
+
+function openCreateModal(container, state, handlers) {
+  openModal(container, renderCreateModal(state));
+  const backdrop = container.querySelector(':scope > .modal-backdrop');
+  if (!backdrop) return;
+  addIngredientRow(backdrop, state);
+  addIngredientRow(backdrop, state);
+  updateNutritionPreview(backdrop);
+
+  // Read live modal values into a normalized custom recipe (id 'custom_' + Date.now());
+  // whose shape matches RECIPES exactly; store.js sanitizes it again on next load.
+  const buildCustomRecipe = () => {
+    const name = (backdrop.querySelector('[data-create="name"]').value || '').trim();
+    const cuisine = backdrop.querySelector('[data-create="cuisine"]').value || 'C';
+    const slots = Array.from(backdrop.querySelectorAll('[data-create="slot"]:checked'))
+      .map((cb) => cb.value).filter((s) => SLOTS.includes(s));
+    const clampMin = (v) => Math.min(240, Math.max(0, Number(v) || 0));
+    const prepMin = clampMin(backdrop.querySelector('[data-create="prepMin"]').value);
+    const cookMin = clampMin(backdrop.querySelector('[data-create="cookMin"]').value);
+    const ingredients = createModalIngredients(backdrop);
+    const toolObjs = createToolsFrom(backdrop);
+    // Steps: keep user text if present (one per line), else auto-generate from the chosen
+    // ingredients & tools. Both paths are normalized to exactly 4 steps in every language
+    // (Cook Mode's step count is fixed).
+    const typed = backdrop.querySelector('[data-create="steps"]').value
+      .split('\n').map((s) => s.trim()).filter(Boolean);
+    const norm4 = (list) => {
+      const out = list.slice(0, 4);
+      while (out.length < 4) out.push('—');
+      return out;
+    };
+    const steps = {};
+    const tools = {};
+    for (const l of ['en', 'zh', 'bm']) {
+      steps[l] = typed.length > 0
+        ? norm4(typed)
+        : autoGenerateStepsFor(ingredients, toolObjs, cookMin, l);
+      tools[l] = toolObjs.length > 0
+        ? toolObjs.map(({ key }) => t(l, key))
+        : [t(l, 'create.toolFallback')];
+    }
+    return {
+      id: `custom_${Date.now()}`,
+      cuisine, slots, prepMin, cookMin,
+      goals: [],
+      emoji: '🍳',
+      gradient: 'cream-coral',
+      name: { en: name, zh: name, bm: name },
+      ingredients,
+      steps,
+      tools,
+    };
+  };
+
+  backdrop.addEventListener('click', (e) => {
+    if (e.target.closest('[data-create="addRow"]')) {
+      addIngredientRow(backdrop, state);
+      return;
+    }
+    const remove = e.target.closest('[data-create="removeRow"]');
+    if (remove) {
+      remove.closest('[data-create="row"]').remove();
+      updateNutritionPreview(backdrop);
+      return;
+    }
+    const toolChip = e.target.closest('[data-create="tool"]');
+    if (toolChip) {
+      toolChip.setAttribute('aria-pressed', toolChip.getAttribute('aria-pressed') !== 'true');
+      return;
+    }
+    if (e.target.closest('[data-create="autoSteps"]')) {
+      const ingredients = createModalIngredients(backdrop);
+      if (ingredients.length === 0) {
+        showToast(t(state.lang, 'create.toast.ingredientsMissing'));
+        return;
+      }
+      const cookMin = Number(backdrop.querySelector('[data-create="cookMin"]').value) || 10;
+      backdrop.querySelector('[data-create="steps"]').value =
+        autoGenerateStepsFor(ingredients, createToolsFrom(backdrop), cookMin, state.lang).join('\n');
+      return;
+    }
+    if (e.target.closest('[data-create="save"]')) {
+      const recipe = buildCustomRecipe();
+      if (!recipe.name.en) {
+        showToast(t(state.lang, 'create.toast.nameMissing'));
+        return;
+      }
+      if (recipe.ingredients.length === 0) {
+        showToast(t(state.lang, 'create.toast.ingredientsMissing'));
+        return;
+      }
+      if (recipe.slots.length === 0) {
+        showToast(t(state.lang, 'create.toast.slotsMissing'));
+        return;
+      }
+      handlers.onCreateRecipe?.(recipe);
+      closeModal(container); // removing the backdrop discards these listeners with it
+    }
+  });
+  // Live nutrition preview: qty keystrokes and ingredient swaps recompute without
+  // re-rendering the modal, so the focused input never loses its cursor.
+  backdrop.addEventListener('input', (e) => {
+    if (e.target.matches('[data-create="qty"]')) updateNutritionPreview(backdrop);
+  });
+  backdrop.addEventListener('change', (e) => {
+    if (e.target.matches('[data-create="ingredient"]')) updateNutritionPreview(backdrop);
+  });
 }

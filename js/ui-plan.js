@@ -153,6 +153,26 @@ function updateCounter(state) {
   el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: RECIPES.length });
 }
 
+// Single source of truth for the dependent cards: state.days/state.family (already
+// Numbers, set by the input handler). Light debounce keeps dragging smooth while
+// still feeling live (~1 frame behind).
+let cardRefreshTimer = null;
+function scheduleCardRefresh(container, state) {
+  if (cardRefreshTimer) clearTimeout(cardRefreshTimer);
+  cardRefreshTimer = setTimeout(() => {
+    cardRefreshTimer = null;
+    // Slider readout and the state value cannot disagree: both derive from state here.
+    for (const { key } of SLIDERS) {
+      const readout = container.querySelector(`[data-readout="${key}"]`);
+      if (readout) readout.textContent = String(state[key]);
+    }
+    updatePerPersonDayReadout(container, state);
+    updateCounter(state);
+    if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
+    saveStateDebounced(state);
+  }, 80);
+}
+
 function bindPlanEvents(container, state, handlers) {
   // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
   if (container.dataset.planBound === '1') return;
@@ -176,6 +196,11 @@ function bindPlanEvents(container, state, handlers) {
         updatePerPersonDayReadout(container, state);
       }
       save();
+      if (sliderKey === 'family' || sliderKey === 'days') {
+        // Cards below the slider (recipe-count badge, menu/grocery totals) recompute
+        // live from the single state value; debounced so dragging stays smooth.
+        scheduleCardRefresh(container, state);
+      }
       return;
     }
     if (memberId && input.dataset.memberName !== undefined) {

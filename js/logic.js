@@ -105,12 +105,10 @@ const pickForSlot = (candidates, used, state, fridgeIds, eatFirstIds, overlapIds
   return bestCandidate(pool, state, fridgeIds, eatFirstIds, overlapIds, rng);
 };
 
-// Keep one day free of duplicates: drop candidates already on that day unless doing so
-// would leave nothing (a day needs 3 distinct recipes; fewer forces a repeat somewhere).
-const sameDayDistinct = (candidates, dayIds) => {
-  const distinct = candidates.filter((r) => !dayIds.has(r.id));
-  return distinct.length > 0 ? distinct : candidates;
-};
+// Hard constraint: a recipe never appears twice on the same day. No fallback — an empty
+// result means the slot stays empty (flagged "no-fit" by menuStatus).
+const sameDayDistinct = (candidates, dayIds) =>
+  candidates.filter((r) => !dayIds.has(r.id));
 
 // Menu meals that still count: non-null and compliant under the current state (blocked meals
 // cost 0). Passing a precomputed compliantIds set lets solver loops skip compliance filtering.
@@ -135,12 +133,11 @@ const menuCheckoutRM = (menu, state, compliantIds) => {
 const overBudget = (cost, budget) =>
   typeof budget !== 'number' || !Number.isFinite(budget) || cost > budget + 1e-9;
 
-// Compliant alternatives for one slot, honouring same-day distinctness.
-const slotCandidates = (compliant, menu, dayIdx, slot, excludeId, relaxDistinct = false) => {
+// Compliant alternatives for one slot. Same-day distinctness is hard: candidates already
+// used in another slot of that day are excluded outright.
+const slotCandidates = (compliant, menu, dayIdx, slot, excludeId) => {
   const otherDayIds = new Set(SLOTS.filter((s) => s !== slot).map((s) => menu[dayIdx][s]).filter(Boolean));
-  let candidates = compliant.filter((r) => r.slots.includes(slot) && r.id !== excludeId);
-  if (!relaxDistinct) candidates = sameDayDistinct(candidates, otherDayIds);
-  return candidates;
+  return compliant.filter((r) => r.slots.includes(slot) && r.id !== excludeId && !otherDayIds.has(r.id));
 };
 
 // Pair-swap candidate cap per slot: the cheapest singles are the most likely half of an
@@ -177,9 +174,9 @@ const findPairSwap = (menu, state, compliantIds, placements, checkout) => {
 };
 
 // improving move exists, with a safety cap of days * 3 slots * 3. If that still exceeds the
-// budget, one final pass relaxes same-day distinctness (a cheap dish may repeat across
-// lunch/dinner) so tight budgets succeed whenever mathematically possible.
-const repairMenuBudgetOnce = (menu, state, compliant, relaxDistinct) => {
+// budget, the menu stays over budget (flagged by menuStatus) — same-day repeats are never
+// allowed to buy the cost down.
+const repairMenuBudgetOnce = (menu, state, compliant) => {
   const compliantIds = new Set(compliant.map((r) => r.id));
   let checkout = menuCheckoutRM(menu, state, compliantIds);
   const cap = Math.max(1, menu.length * SLOTS.length) * 3;
@@ -200,7 +197,7 @@ const repairMenuBudgetOnce = (menu, state, compliant, relaxDistinct) => {
     // Phase 1: best single-slot replacement for the highest-marginal slot that improves.
     let move = null;
     for (const p of placements) {
-      const candidates = slotCandidates(compliant, menu, p.dayIdx, p.slot, p.currentId, relaxDistinct);
+      const candidates = slotCandidates(compliant, menu, p.dayIdx, p.slot, p.currentId);
       let best = null;
       let bestCost = Infinity;
       let bestProtein = -Infinity;
@@ -235,14 +232,8 @@ const repairMenuBudgetOnce = (menu, state, compliant, relaxDistinct) => {
   return menu;
 };
 
-export const repairMenuBudget = (menu, state, compliant) => {
-  const repaired = repairMenuBudgetOnce(menu, state, compliant, false);
-  if (!overBudget(menuCheckoutRM(repaired, state, new Set(compliant.map((r) => r.id))), state.budget)) {
-    return repaired;
-  }
-  // Last resort: allow same-day repeats so a cheap dish can fill both lunch and dinner.
-  return repairMenuBudgetOnce(repaired, state, compliant, true);
-};
+export const repairMenuBudget = (menu, state, compliant) =>
+  repairMenuBudgetOnce(menu, state, compliant);
 
 // Last-resort budget menu: enumerate compliant subsets (size 1..5, or 4 when the pool is
 // large) that cover every coverable slot, build both a spread and a concentrated menu from
@@ -255,12 +246,12 @@ const subsetBuildMenu = (subset, days, spread) => {
     const meals = {};
     for (const slot of SLOTS) {
       const eligible = subset.filter((r) => r.slots.includes(slot));
-      if (eligible.length === 0) { meals[slot] = null; continue; }
+      // same-day repeats are never allowed: no distinct candidate leaves the slot empty
       const distinct = eligible.filter((r) => !dayIds.has(r.id));
-      const pool = distinct.length > 0 ? distinct : eligible;
+      const pool = distinct;
       const recipe = spread ? pool[counter++ % pool.length] : pool[0];
-      meals[slot] = recipe.id;
-      dayIds.add(recipe.id);
+      meals[slot] = recipe ? recipe.id : null;
+      if (recipe) dayIds.add(recipe.id);
     }
     menu.push(meals);
   }
@@ -322,7 +313,8 @@ const menuStatus = (menu, state, compliantIds) => {
   for (let dayIdx = 0; dayIdx < state.days; dayIdx += 1) {
     for (const slot of SLOTS) {
       const id = menu[dayIdx] ? menu[dayIdx][slot] : null;
-      if (!id) missingSlots.push({ dayIdx, slot });
+      // no compliant recipe fits the slot under budget + same-day distinctness
+      if (!id) missingSlots.push({ dayIdx, slot, reason: 'no-fit' });
     }
   }
   return {

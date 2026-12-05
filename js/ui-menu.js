@@ -14,6 +14,15 @@ const LOADING = {
   full: { en: 'Building your menu…', zh: '正在生成菜单…', bm: 'Menyediakan menu anda…' },
 };
 
+// Copy for solver-flagged empty slots (logic.js returns { reason: 'no-fit' } for these).
+// Lives here (i18n-strings.js is out of scope for this change) but stays localized
+// to every supported language per the en|zh|bm rule.
+const NO_FIT = {
+  en: 'No meal fits this budget',
+  zh: '没有符合预算的餐食',
+  bm: 'Tiada juadah yang muat dengan bajet ini',
+};
+
 const isSwapLoadingAt = (state, dayIdx, slot) =>
   state.menuLoading?.type === 'swap' && Number(state.menuLoading.dayIdx) === dayIdx && state.menuLoading.slot === slot;
 
@@ -108,10 +117,12 @@ function renderEmptySlotCard(lang, dayIdx, slot) {
   </article>`;
 }
 
-// Empty placeholder for slots with no meal assigned (null id): dashed card, no swap.
+// Empty placeholder for slots the solver left unfilled: the menu grid stores them as
+// null, so they render as a dashed card with the budget-specific message. No swap or
+// refill here — re-filling an empty slot on render would reintroduce duplicates.
 function renderNullSlotCard(lang, dayIdx, slot) {
   return `<article class="card meal-card slot-null" style="border: 2px dashed var(--muted, #999);">
-    <p class="muted">${escapeHtml(t(lang, 'menu.slotEmpty'))}</p>
+    <p class="muted">${escapeHtml(getText(NO_FIT, lang))}</p>
   </article>`;
 }
 

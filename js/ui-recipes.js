@@ -4,6 +4,7 @@ import { t, getText } from './i18n.js';
 import { INGREDIENTS, RECIPES } from './data.js';
 import { escapeHtml, showToast } from './ui.js';
 import { getScaledIngredients } from './logic.js';
+import { openRecipeDetailModal } from './ui-recipe-modal.js';
 
 const MEAL_FILTERS = ['all', 'breakfast', 'lunch', 'dinner'];
 const SLOTS = ['B', 'L', 'D'];
@@ -133,29 +134,6 @@ function closeModal(container) {
   container.querySelector(':scope > .modal-backdrop')?.remove();
 }
 
-function renderDetailsModal(recipe, state, lang) {
-  const nutrition = recipeNutrition(recipe, state);
-  const rows = getScaledIngredients(recipe, state)
-    .map(({ id, scaledQty }) => {
-      const ing = INGREDIENTS[id];
-      if (!ing) return '';
-      return `<li><span>${escapeHtml(getText(ing.name, lang))}</span>
-        <span class="muted">${Math.round(scaledQty)}${escapeHtml(ing.unit)}</span></li>`;
-    })
-    .join('');
-  const fmt = (n) => Math.round(n);
-  return `<h3>${escapeHtml(getText(recipe.name, lang))}</h3>
-    <p class="muted">${escapeHtml(t(lang, 'menu.prepCookTime', { prep: recipe.prepMin, cook: recipe.cookMin }))}</p>
-    <div class="menu-summary-row">
-      <div class="menu-summary-cell"><span class="muted">kcal</span><strong>${fmt(nutrition.kcal)}</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.protein'))}</span><strong>${fmt(nutrition.protein)}g</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.carbs'))}</span><strong>${fmt(nutrition.carbs)}g</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.fat'))}</span><strong>${fmt(nutrition.fat)}g</strong></div>
-    </div>
-    <ul class="modal-list ingredient-list">${rows}</ul>
-    <button type="button" class="secondary" data-modal-close>✕</button>`;
-}
-
 function renderAssignModal(recipe, state, lang) {
   const dayOptions = Array.from({ length: Math.max(1, state.days) }, (_, i) =>
     `<option value="${i}">${escapeHtml(t(lang, 'menu.dayLabel', { n: i + 1 }))}</option>`).join('');
@@ -201,7 +179,7 @@ function bindRecipesEvents(container, state, handlers) {
     if (!button) return;
     const recipe = RECIPES.find((r) => r.id === button.dataset.recipe);
     if (button.dataset.action === 'details' && recipe) {
-      openModal(container, renderDetailsModal(recipe, state, state.lang));
+      openRecipeDetailModal(recipe, state);
     } else if (button.dataset.action === 'cook' && recipe) {
       handlers.onOpenCook?.(recipe.id);
     } else if (button.dataset.action === 'addToMenu' && recipe) {

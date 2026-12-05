@@ -33,6 +33,29 @@ const displayMemberName = (name, lang) =>
 const displayMemberNote = (note, lang) =>
   DEFAULT_NOTES.includes(note) ? t(lang, `note.${note}`) : note;
 
+// Keep the member list in lockstep with the family slider: one source of truth is
+// state.family (a Number). Existing members keep their typed data; added ones start
+// with defaults; removed ones are dropped from the end.
+function syncMembersWithFamilySize(state) {
+  const familySize = Number(state.family);
+  while (state.members.length < familySize) {
+    const n = state.members.length;
+    state.members.push({
+      id: `m${Date.now()}_${n}`,
+      name: DEFAULT_NAMES[n] || '',
+      dislikes: [],
+      note: '',
+    });
+  }
+  if (state.members.length > familySize) state.members.length = familySize;
+}
+
+function renderMemberCards(container, state) {
+  const list = container.querySelector('.member-list');
+  if (!list) return;
+  list.innerHTML = state.members.map((m) => memberRow(m, state.lang)).join('');
+}
+
 const memberRow = (m, lang) => `
   <li class="card member" data-member="${escapeHtml(m.id)}">
     <label class="field"><span>${t(lang, 'plan.memberNameLabel')}</span>
@@ -51,6 +74,7 @@ const memberRow = (m, lang) => `
 
 export function renderPlanView(container, state, handlers) {
   const lang = state.lang;
+  syncMembersWithFamilySize(state);
   container.innerHTML = `
   <section id="plan-view" class="view">
     <header><h2>${t(lang, 'plan.title')}</h2><p class="muted">${t(lang, 'plan.subtitle')}</p></header>
@@ -194,6 +218,10 @@ function bindPlanEvents(container, state, handlers) {
       if (readout) readout.textContent = input.value;
       if (sliderKey === 'days' || sliderKey === 'family' || sliderKey === 'budget') {
         updatePerPersonDayReadout(container, state);
+      }
+      if (sliderKey === 'family') {
+        syncMembersWithFamilySize(state);
+        renderMemberCards(container, state);
       }
       save();
       if (sliderKey === 'family' || sliderKey === 'days') {

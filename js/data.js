@@ -48,6 +48,41 @@ export const INGREDIENTS = {
   chili: ing('chili', 'Gochujang chili paste', '辣酱', 'Pes cili gochujang', 'S', 100, 'g', 3.5, ['spicy', 'soy', 'gluten'], 200, 5, 40, 2),
 };
 
+// Per-unit nutrition for every ingredient, keyed by ingredient id (SPEC_v2.md §6):
+// g/ml items carry per-100-unit macros, pcs items carry per-piece macros. Derived from
+// the per-pack values above so the two representations can never drift apart.
+export const INGREDIENT_NUTRITION = Object.fromEntries(Object.values(INGREDIENTS).map((ing) => {
+  const divisor = ing.unit === 'pcs' ? ing.packQty : ing.packQty / 100;
+  return [ing.id, {
+    id: ing.id,
+    unit: ing.unit,
+    ...ing.unit === 'pcs'
+      ? { perPiece: { kcal: ing.perPack.kcal / divisor, protein: ing.perPack.protein / divisor, carbs: ing.perPack.carbs / divisor, fat: ing.perPack.fat / divisor } }
+      : { per100: { kcal: ing.perPack.kcal / divisor, protein: ing.perPack.protein / divisor, carbs: ing.perPack.carbs / divisor, fat: ing.perPack.fat / divisor } },
+    allergens: [...ing.allergens],
+  }];
+}));
+
+// Per-person nutrition and allergen union of a recipe's ingredients list
+// ([{ id, amount }, ...]; amounts are per person, pcs amounts are piece counts).
+export function computeRecipeNutritionAndAllergens(ingredientsList) {
+  const totals = { kcal: 0, protein: 0, carbs: 0, fat: 0 };
+  const allergens = new Set();
+  for (const item of ingredientsList || []) {
+    const nutrition = INGREDIENT_NUTRITION[item.id];
+    if (!nutrition) continue;
+    const amount = Number(item.amount) || 0;
+    const base = nutrition.unit === 'pcs' ? nutrition.perPiece : nutrition.per100;
+    const factor = nutrition.unit === 'pcs' ? amount : amount / 100;
+    totals.kcal += factor * base.kcal;
+    totals.protein += factor * base.protein;
+    totals.carbs += factor * base.carbs;
+    totals.fat += factor * base.fat;
+    for (const a of nutrition.allergens) allergens.add(a);
+  }
+  return { ...totals, allergens: [...allergens] };
+}
+
 const rec = (id, cuisine, slots, prepMin, cookMin, goals, emoji, gradient, en, zh, bm, ingredients) => ({
   id, cuisine, slots: slots.split(''), prepMin, cookMin, goals, emoji, gradient,
   name: { en, zh, bm },

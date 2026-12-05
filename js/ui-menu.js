@@ -1,7 +1,7 @@
 // js/ui-menu.js — Menu view: summary metrics, rich 3-column day/slot cards, quick swap,
 // choose-dish & nutrition modals, leftovers and cooked flags (SPEC_v2.md §4.2)
 import { t, getText } from './i18n.js';
-import { INGREDIENTS, RECIPES } from './data.js';
+import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
 import { openRecipeDetailModal } from './ui-recipe-modal.js';
 import {
@@ -9,10 +9,10 @@ import {
   isRecipeCompliant,
   getScaledIngredients,
   getCompliantRecipes,
+  getRecipeById,
 } from './logic.js';
 
 const SLOTS = ['B', 'L', 'D'];
-const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
 const rm = (n) => `RM ${Math.round(n)}`;
 
 // Loading copy lives here (i18n-strings.js is out of scope for this change) but stays
@@ -240,7 +240,7 @@ function renderDaySection(state, lang, dayIdx) {
   const cards = SLOTS.map((slot) => {
     const entry = day[slot] || null;
     if (entry === null) return renderNullSlotCard(lang, dayIdx, slot);
-    const recipe = RECIPE_BY_ID.get(slotEntryId(entry));
+    const recipe = getRecipeById(state, slotEntryId(entry));
     if (!recipe) return renderEmptySlotCard(lang, dayIdx, slot);
     if (!isRecipeCompliant(recipe, state)) return renderBlockedCard(lang, dayIdx, slot);
     return renderDishCard(recipe, state, lang, dayIdx, slot, entry);
@@ -317,7 +317,7 @@ function bindMenuEvents(container, state, handlers) {
     } else if (action === 'choose') {
       openModal(container, renderChooseDishModal(state, state.lang, dayIdx, slot));
     } else if (action === 'details') {
-      const recipe = RECIPE_BY_ID.get(slotEntryId(state.menu[dayIdx]?.[slot]));
+      const recipe = getRecipeById(state, slotEntryId(state.menu[dayIdx]?.[slot]));
       if (recipe) openRecipeDetailModal(recipe, state);
     } else if (action === 'chooseRecipe') {
       closeModal(container);

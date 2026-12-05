@@ -13,7 +13,18 @@ export const DISLIKE_MAP = {
 export const PROTEIN_SCALE_IDS = ['chicken', 'salmon', 'whitefish', 'leanbeef', 'prawns', 'eggs', 'tofu'];
 
 const SLOTS = ['B', 'L', 'D'];
-const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
+
+// Full plannable pool: built-in recipes plus the user's custom recipes (state.customRecipes).
+export const getAllRecipes = (state) => [...RECIPES, ...(state.customRecipes || [])];
+
+// State-aware lookup: custom recipes resolve exactly like built-ins.
+export function getRecipeById(state, id) {
+  const custom = state.customRecipes || [];
+  for (let i = custom.length - 1; i >= 0; i -= 1) {
+    if (custom[i] && custom[i].id === id) return custom[i];
+  }
+  return RECIPES.find((r) => r.id === id) || null;
+}
 
 const proteinFactor = (state) =>
   state.highProtein ? Math.min(1.95, Math.max(1.35, (state.proteinMult / 1.8) * 1.35)) : 1;
@@ -41,7 +52,7 @@ export function isRecipeCompliant(recipe, state) {
 }
 
 export function getCompliantRecipes(state) {
-  return RECIPES.filter((r) => isRecipeCompliant(r, state));
+  return getAllRecipes(state).filter((r) => isRecipeCompliant(r, state));
 }
 
 const fridgeIdSets = (state) => {
@@ -443,7 +454,7 @@ export function ensureMenuWithinBudget(state, rng = Math.random) {
     for (const slot of SLOTS) {
       if (day[slot] && compliantIds.has(day[slot])) {
         used.add(day[slot]);
-        const r = RECIPE_BY_ID.get(day[slot]);
+        const r = getRecipeById(state, day[slot]);
         if (r) for (const item of r.ingredients) overlapIds.add(item.id);
       }
     }
@@ -512,7 +523,7 @@ export function swapMealWithStatus(state, dayIdx, slot, rng = Math.random) {
     for (const slotKey of SLOTS) {
       if (day[slotKey]) {
         used.add(day[slotKey]);
-        const r = RECIPE_BY_ID.get(day[slotKey]);
+        const r = getRecipeById(state, day[slotKey]);
         if (r) for (const item of r.ingredients) overlapIds.add(item.id);
       }
     }
@@ -579,7 +590,7 @@ const activeMealIds = (state) => {
 const computeGroceryList = (state, mealIds) => {
   const totalNeeded = new Map();
   for (const id of mealIds) {
-    const recipe = RECIPE_BY_ID.get(id);
+    const recipe = getRecipeById(state, id);
     if (!recipe) continue;
     for (const { id: ingId, scaledQty } of getScaledIngredients(recipe, state)) {
       totalNeeded.set(ingId, (totalNeeded.get(ingId) || 0) + scaledQty);
@@ -627,7 +638,7 @@ export function calculateMenuSummary(state) {
   let carbs = 0;
   let fat = 0;
   for (const id of meals) {
-    const recipe = RECIPE_BY_ID.get(id);
+    const recipe = getRecipeById(state, id);
     if (!recipe) continue;
     for (const { id: ingId, scaledQty, baseQty } of getScaledIngredients(recipe, state)) {
       const ing = INGREDIENTS[ingId];
@@ -689,7 +700,7 @@ export function toggleMealCooked(state, dayIdx, slot) {
   if (!menu[dayIdx] || !menu[dayIdx][slot]) return { ...state, menu };
   const entry = menu[dayIdx][slot];
   const id = slotEntryId(entry);
-  const recipe = RECIPE_BY_ID.get(id);
+  const recipe = getRecipeById(state, id);
   const cooked = !entry.cooked;
   menu[dayIdx][slot] = { ...entry, cooked };
   let fridge = state.fridge;

@@ -1,7 +1,9 @@
 // js/store.js — persistence layer. All localStorage access lives here, never in logic.js.
+import { RECIPES } from './data.js';
 
 const STORAGE_KEY = 'serenePantry_v1';
 const MAX_MEMBERS = 8;
+const BUILTIN_RECIPE_IDS = new Set(RECIPES.map((r) => r.id));
 
 function getDefaultState() {
   return {
@@ -26,6 +28,8 @@ function getDefaultState() {
     leftovers: [],
     fridge: [],
     inCart: {},
+    // User-created recipes (same shape as RECIPES entries), rendered and planned like built-ins.
+    customRecipes: [],
     // Derived by the budget solver (generateMenuWithStatus/ensureMenuWithinBudget); persisted
     // alongside the menu so a reload keeps the infeasible notice until the menu is regenerated.
     budgetInfeasible: false,
@@ -59,7 +63,27 @@ function coerceState(saved) {
     base.minBudgetRM = saved.minBudgetRM;
   }
   if (typeof saved.incompleteMenu === 'boolean') base.incompleteMenu = saved.incompleteMenu;
+  base.customRecipes = sanitizeCustomRecipes(saved.customRecipes, BUILTIN_RECIPE_IDS);
   return base;
+}
+
+// Keeps only recipe-shaped custom entries with unique ids: a saved state from a tampered
+// or older payload must never break the menu solver or the built-in pool. Ids colliding
+// with built-in recipes are dropped here too (the built-in always wins).
+function sanitizeCustomRecipes(savedRecipes, builtinIds) {
+  if (!Array.isArray(savedRecipes)) return [];
+  const seen = new Set(builtinIds || []);
+  const cleaned = [];
+  for (const entry of savedRecipes) {
+    if (!entry || typeof entry !== 'object') continue;
+    if (typeof entry.id !== 'string' || entry.id === '') continue;
+    if (seen.has(entry.id)) continue;
+    if (!entry.name || typeof entry.name !== 'object') continue;
+    if (!Array.isArray(entry.ingredients) || entry.ingredients.length === 0) continue;
+    seen.add(entry.id);
+    cleaned.push(entry);
+  }
+  return cleaned;
 }
 
 function sanitizeMembers(savedMembers, defaultMembers) {

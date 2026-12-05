@@ -1,9 +1,8 @@
 // js/ui-plan.js — Plan view (SPEC_v2.md §4.1). Focus rule: input events update state + readouts
 // in place; the form is never re-rendered while typing or dragging a slider.
 import { t } from './i18n.js';
-import { RECIPES } from './data.js';
 import { escapeHtml, showToast } from './ui.js';
-import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList, getMinimumBudgetRM } from './logic.js';
+import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList, getMinimumBudgetRM, getAllRecipes } from './logic.js';
 
 // Fields whose changes move the checkout or the compliant pool: re-validate the existing menu
 // (days growth is filled by the same generation logic inside ensureMenuWithinBudget).
@@ -121,7 +120,7 @@ export function renderPlanView(container, state, handlers) {
     </div>
 
     <div class="card plan-footer">
-      <p id="plan-recipe-count" class="badge" aria-live="polite">${t(lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: RECIPES.length })}</p>
+      <p id="plan-recipe-count" class="badge" aria-live="polite">${t(lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: getAllRecipes(state).length })}</p>
       <button type="button" class="primary" data-action="generate">${t(lang, 'plan.btn.generate')}</button>
     </div>
   </section>`;
@@ -174,7 +173,7 @@ function refreshBudgetMin(container, state, { announce }) {
 function updateCounter(state) {
   const el = document.getElementById('plan-recipe-count');
   if (!el) return;
-  el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: RECIPES.length });
+  el.textContent = t(state.lang, 'plan.recipesAllowed', { n: getCompliantRecipes(state).length, total: getAllRecipes(state).length });
 }
 
 // Single source of truth for the dependent cards: state.days/state.family (already

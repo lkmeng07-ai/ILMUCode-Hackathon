@@ -1,7 +1,7 @@
 // js/ui-fridge.js — Fridge & Leftovers view: leftovers row, freshness split, add modal (SPEC_v2.md §4.3)
 import { t, getText } from './i18n.js';
-import { INGREDIENTS, RECIPES } from './data.js';
-import { getScaledIngredients } from './logic.js';
+import { INGREDIENTS } from './data.js';
+import { getScaledIngredients, getRecipeById, getAllRecipes } from './logic.js';
 import { escapeHtml, showToast } from './ui.js';
 
 // eat_first = coral tint, fresh = light blue (SPEC §4.3, palette §2)
@@ -11,7 +11,6 @@ const STATUS_OPTIONS = [
 ];
 
 const SLOTS = ['B', 'L', 'D'];
-const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
 const INGREDIENT_LIST = Object.values(INGREDIENTS);
 
 // Modal open state survives re-renders (the container itself is never replaced).
@@ -40,10 +39,10 @@ function recipeKcalPerPax(recipe, state) {
 const BACKDROP_STYLE = 'position:fixed;inset:0;background:rgba(30,30,40,0.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px;';
 const SHEET_STYLE = 'background:#fff;border-radius:14px;max-width:420px;width:100%;max-height:85vh;overflow:auto;padding:18px;box-shadow:0 12px 32px rgba(0,0,0,0.18);';
 
-function renderAddModal(lang) {
+function renderAddModal(lang, state) {
   const rawOptions = INGREDIENT_LIST.map((ing) =>
     `<option value="${escapeHtml(ing.id)}">${escapeHtml(optionLabel(ing, lang))}</option>`).join('');
-  const recipeOptions = RECIPES.map((r) =>
+  const recipeOptions = getAllRecipes(state).map((r) =>
     `<option value="${escapeHtml(r.id)}">${escapeHtml(`${r.emoji} ${getText(r.name, lang)}`)}</option>`).join('');
   // data-fridge-modal-tab (not data-tab) so the global nav listener in main.js
   // ([data-tab] closest) can never match these modal tab buttons.
@@ -103,7 +102,7 @@ function renderAssignModal(lang, state) {
 // ---- Sections ----
 
 function renderLeftoverCard(lo, lang, state) {
-  const recipe = RECIPE_BY_ID.get(lo.recipeId);
+  const recipe = getRecipeById(state, lo.recipeId);
   const title = recipe ? `${recipe.emoji} ${getText(recipe.name, lang)}` : String(lo.recipeId);
   const kcal = recipeKcalPerPax(recipe, state);
   const portions = Math.max(0, Number(lo.portions) || 0);
@@ -234,7 +233,7 @@ function bindFridgeEvents(container, state, handlers) {
       e.preventDefault();
       const recipeId = loForm.querySelector('#fridge-leftover-recipe').value;
       const portions = Math.max(1, Math.floor(Number(loForm.querySelector('#fridge-leftover-portions').value) || 0));
-      if (!RECIPE_BY_ID.has(recipeId) || !(portions > 0)) {
+      if (!getRecipeById(state, recipeId) || !(portions > 0)) {
         showToast(t(state.lang, 'fridge.error.invalidQty'));
         return;
       }
@@ -320,7 +319,7 @@ function bindFridgeEvents(container, state, handlers) {
 
 export function renderFridgeView(container, state, handlers) {
   const lang = state.lang;
-  const modals = `${modalState.addOpen ? renderAddModal(lang) : ''}
+  const modals = `${modalState.addOpen ? renderAddModal(lang, state) : ''}
     ${modalState.assignUid ? renderAssignModal(lang, state) : ''}`;
 
   container.innerHTML = `${renderHeader(lang)}

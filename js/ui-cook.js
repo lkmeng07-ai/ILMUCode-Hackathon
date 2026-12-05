@@ -1,12 +1,11 @@
 // js/ui-cook.js — full-screen Cook Mode overlay: steps, jump buttons, language switch, scaled ingredients drawer (SPEC_v2.md §4.5)
 import { t } from './i18n.js';
-import { INGREDIENTS, RECIPES } from './data.js';
+import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
-import { getScaledIngredients, scaleStepQuantities } from './logic.js';
+import { getScaledIngredients, scaleStepQuantities, getRecipeById } from './logic.js';
 import { getTotalPax } from './ui-recipe-modal.js';
 
 const LANGS = ['en', 'zh', 'bm'];
-const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
 const STEP_COUNT = 4;
 
 // Max 1 decimal place, trailing ".0" stripped (e.g. 562.5 -> "562.5", 600.0001 -> "600").
@@ -48,7 +47,7 @@ function renderDrawer(recipe, state, open) {
     if (!ing) return '';
     return `<li>${escapeHtml(ing.name[lang])} — ${escapeHtml(formatQty(scaledQty))}${escapeHtml(ing.unit)}</li>`;
   }).join('');
-  const tools = (recipe.tools?.[lang] || []).map((tool) => `<li>${escapeHtml(tool)}</li>`).join('');
+  const tools = (recipe.tools?.[lang] || recipe.tools?.en || []).map((tool) => `<li>${escapeHtml(tool)}</li>`).join('');
   const hpBadge = state.highProtein
     ? `<span class="badge">${escapeHtml(t(lang, 'cook.highProteinBadge'))}</span>` : '';
   return `<details class="cook-drawer" ${open ? 'open' : ''}>
@@ -73,14 +72,14 @@ function renderFooter(state, stepIdx) {
 
 export function renderCookMode(state, cookState, handlers) {
   const overlay = document.getElementById('cook-overlay');
-  const recipe = RECIPE_BY_ID.get(cookState.recipeId);
+  const recipe = getRecipeById(state, cookState.recipeId);
   if (!recipe) {
     overlay.hidden = true;
     overlay.innerHTML = '';
     return;
   }
   const stepIdx = Math.min(Math.max(cookState.stepIdx, 0), STEP_COUNT - 1);
-  const stepText = recipe.steps?.[state.lang]?.[stepIdx] ?? recipe.steps.en[stepIdx];
+  const stepText = recipe.steps?.[state.lang]?.[stepIdx] ?? recipe.steps?.en?.[stepIdx] ?? '';
   overlay.innerHTML = `${renderHeader(recipe, state)}
     ${renderStepNav(state, stepIdx)}
     <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)))}</p>

@@ -1,9 +1,9 @@
 // js/ui-recipes.js — Healthy Recipes view: search, scope/meal filters, nutrition details
 // and menu assignment modals (SPEC_v2.md §4; styling mirrors ui-menu.js dish cards)
 import { t, getText } from './i18n.js';
-import { INGREDIENTS, RECIPES } from './data.js';
+import { INGREDIENTS } from './data.js';
 import { escapeHtml, showToast } from './ui.js';
-import { getScaledIngredients } from './logic.js';
+import { getScaledIngredients, getAllRecipes, getRecipeById } from './logic.js';
 import { openRecipeDetailModal } from './ui-recipe-modal.js';
 
 const MEAL_FILTERS = ['all', 'breakfast', 'lunch', 'dinner'];
@@ -73,7 +73,7 @@ const plannedIds = (state) => {
 
 function filteredRecipes(state, lang) {
   const planned = filters.scope === 'planned' ? plannedIds(state) : null;
-  return RECIPES.filter((recipe) => {
+  return getAllRecipes(state).filter((recipe) => {
     if (planned && !planned.has(recipe.id)) return false;
     if (filters.mealFilter !== 'all' && !recipe.slots.includes(SLOT_BY_FILTER[filters.mealFilter])) return false;
     return recipeMatchesSearch(recipe, filters.searchQuery.trim(), lang);
@@ -182,7 +182,7 @@ function bindRecipesEvents(container, state, handlers) {
     }
     const button = e.target.closest('[data-action]');
     if (!button) return;
-    const recipe = RECIPES.find((r) => r.id === button.dataset.recipe);
+    const recipe = getRecipeById(state, button.dataset.recipe);
     if (button.dataset.action === 'details' && recipe) {
       openRecipeDetailModal(recipe, state);
     } else if (button.dataset.action === 'cook' && recipe) {

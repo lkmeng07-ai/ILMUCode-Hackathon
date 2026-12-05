@@ -2,7 +2,15 @@
 import { loadState, saveState, saveStateDebounced, resetState } from './store.js';
 import { t } from './i18n.js';
 import { renderChrome, renderActiveView, renderCookMode, bindCookEvents, showToast } from './ui.js';
-import { generateMenuWithStatus, swapMealWithStatus, ensureMenuWithinBudget, calculateGroceryList } from './logic.js';
+import {
+  generateMenuWithStatus,
+  swapMealWithStatus,
+  ensureMenuWithinBudget,
+  calculateGroceryList,
+  saveLeftover,
+  assignLeftoverToSlot,
+  toggleMealCooked,
+} from './logic.js';
 
 const state = loadState();
 
@@ -147,6 +155,41 @@ const handlers = {
     if (checked) state.inCart[id] = true;
     else delete state.inCart[id];
     persist();
+    renderActiveView(state, handlers);
+  },
+  // Rich menu actions: choose-dish, leftovers and cooked flags (SPEC_v2.md §4.2, §4.3).
+  onChooseDish(dayIdx, slot, recipeId) {
+    state.menu[dayIdx][slot] = { recipeId, isLeftover: false, cooked: false };
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onSaveLeftover(_dayIdx, _slot, recipeId) {
+    Object.assign(state, saveLeftover(state, recipeId, 2));
+    persist();
+    showToast(t(state.lang, 'menu.leftoverSavedToast'));
+    renderActiveView(state, handlers);
+  },
+  onToggleCooked(dayIdx, slot) {
+    const wasCooked = state.menu[dayIdx]?.[slot]?.cooked === true;
+    Object.assign(state, toggleMealCooked(state, dayIdx, slot));
+    persist();
+    if (!wasCooked) showToast(t(state.lang, 'menu.markedCookedToast'));
+    renderActiveView(state, handlers);
+  },
+  onAddLeftover(recipeId, portions) {
+    Object.assign(state, saveLeftover(state, recipeId, portions));
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onDeleteLeftover(uid) {
+    state.leftovers = (state.leftovers || []).filter((lo) => lo.uid !== uid);
+    persist();
+    renderActiveView(state, handlers);
+  },
+  onAssignLeftover(uid, dayIdx, slot) {
+    Object.assign(state, assignLeftoverToSlot(state, uid, dayIdx, slot));
+    persist();
+    showToast(t(state.lang, 'fridge.leftoverAssignedToast'));
     renderActiveView(state, handlers);
   },
 };

@@ -297,26 +297,25 @@ input[type="range"]::-moz-range-thumb {
   font-size: 14px;
 }
 
-.meal-card-loading {
+/* Swap-in-progress overlay: the card keeps its real content (and height), which is
+   dimmed via visibility, while the spinner is absolutely positioned on top — so
+   neighbouring cards never shift when a swap starts or finishes. */
+.meal-card.is-loading {
+  position: relative;
+}
+.meal-card.is-loading > :not(.meal-card-loading) {
+  visibility: hidden;
+}
+.meal-card.is-loading .meal-card-loading {
+  position: absolute;
+  inset: 0;
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 64px;
   padding: 12px;
   color: var(--muted);
   font-size: 13px;
-}
-.meal-card.is-loading {
-  background: var(--cards);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 16px;
-  box-sizing: border-box;
-}
-.meal-card.is-loading .meal-card-loading {
-  flex: 1;
-  min-height: 64px;
 }
 
 .loading-spinner {
@@ -326,6 +325,7 @@ input[type="range"]::-moz-range-thumb {
   border: 3px solid var(--blue);
   border-top-color: var(--coral);
   border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
 }
 
 .spinner {
@@ -335,12 +335,17 @@ input[type="range"]::-moz-range-thumb {
   border: 3px solid var(--blue);
   border-top-color: var(--coral);
   border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
 }
 .menu-loading-full .spinner { width: 24px; height: 24px; }
 
+@keyframes spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .meal-card.is-loading,
-  .menu-loading-full { animation: none; }
+  .loading-spinner,
+  .spinner { animation: none; }
 }
 
 /* ---------- Fridge view ---------- */

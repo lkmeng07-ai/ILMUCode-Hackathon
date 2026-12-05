@@ -78,7 +78,10 @@ function fridgePills(recipe, state, lang) {
 function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
   const time = t(lang, 'menu.prepCookTime', { prep: recipe.prepMin, cook: recipe.cookMin });
   const swapDisabled = state.menuLoading ? ' disabled' : '';
-  return `<article class="card meal-card">
+  // When this slot is swapping, keep the card's exact content so its height never
+  // changes (no layout shift in neighbouring cards); CSS dims and overlays the spinner.
+  const isLoading = isSwapLoadingAt(state, dayIdx, slot);
+  return `<article class="card meal-card${isLoading ? ' is-loading' : ''}"${isLoading ? ' aria-busy="true"' : ''}>
     <div class="recipe-banner">
       <span class="emoji" aria-hidden="true">${escapeHtml(recipe.emoji)}</span>
       <h4>${escapeHtml(getText(recipe.name, lang))}</h4>
@@ -89,17 +92,10 @@ function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
       <button type="button" class="secondary" data-action="swap" data-day="${dayIdx}" data-slot="${slot}"${swapDisabled}>${escapeHtml(t(lang, 'menu.btn.swap'))}</button>
       <button type="button" data-action="cook" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.cook'))}</button>
     </div>
-  </article>`;
-}
-
-// Swap-in-progress placeholder: replaces only the targeted meal card's content so the
-// rest of the day grid stays readable while the alternative is being picked.
-function renderSwapLoadingCard(state, lang) {
-  return `<article class="card meal-card is-loading" aria-busy="true">
-    <div class="meal-card-loading" role="status" aria-live="polite">
+    ${isLoading ? `<div class="meal-card-loading" role="status" aria-live="polite">
       <span class="loading-spinner" aria-hidden="true"></span>
       <p class="muted">${escapeHtml(t(lang, 'menu.swapping'))}</p>
-    </div>
+    </div>` : ''}
   </article>`;
 }
 
@@ -140,7 +136,6 @@ function renderBlockedCard(lang, dayIdx, slot) {
 function renderDaySection(state, lang, dayIdx) {
   const day = state.menu[dayIdx] || {};
   const cards = SLOTS.map((slot) => {
-    if (isSwapLoadingAt(state, dayIdx, slot)) return renderSwapLoadingCard(state, lang);
     const id = day[slot] || null;
     if (id === null) return renderNullSlotCard(lang, dayIdx, slot);
     const recipe = RECIPE_BY_ID.get(id);

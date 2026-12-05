@@ -105,7 +105,7 @@ function renderRecipeCard(recipe, state, lang) {
       ${dishSvg(recipe.cuisine, recipe.id.charCodeAt(1) || 0)}
     </div>
     <div class="pill-row">
-      <span class="pill">[${escapeHtml(recipe.cuisine)} · ${recipe.prepMin + recipe.cookMin}m]</span>
+      <span class="pill">[${escapeHtml(t(lang, `cuisine.${recipe.cuisine}`))} · ${recipe.prepMin + recipe.cookMin}m]</span>
     </div>
     <h4>${escapeHtml(getText(recipe.name, lang))}</h4>
     <p class="muted small">${fmt(nutrition.kcal)} kcal · ${fmt(nutrition.protein)}g ${escapeHtml(t(lang, 'proteinPerPerson'))}</p>
@@ -141,9 +141,9 @@ function renderAssignModal(recipe, state, lang) {
     `<option value="${slot}">${escapeHtml(t(lang, `menu.slot.${slot}`))}</option>`).join('');
   return `<h3>${escapeHtml(t(lang, 'assignSlotTitle'))}</h3>
     <p class="muted">${escapeHtml(getText(recipe.name, lang))}</p>
-    <label>${escapeHtml(t(lang, 'menu.dayLabel', { n: '' }))}
+    <label>${escapeHtml(t(lang, 'assignDayLabel'))}
       <select data-assign="day">${dayOptions}</select></label>
-    <label>${escapeHtml(t(lang, 'menu.chooseDish'))}
+    <label>${escapeHtml(t(lang, 'assignMealSlotLabel'))}
       <select data-assign="slot">${slotOptions}</select></label>
     <button type="button" class="primary" data-action="confirmAssign" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'addToMenuBtn'))}</button>
     <button type="button" class="secondary" data-modal-close>✕</button>`;
@@ -156,12 +156,15 @@ function renderFilters(state, lang) {
   const mealChip = (value, key) =>
     `<button type="button" class="filter-chip meal" data-filter="mealFilter" data-value="${value}"
       aria-pressed="${filters.mealFilter === value}">${escapeHtml(t(lang, key))}</button>`;
+  // Two rows: scope (All/Planned) then meal slot (All/Breakfast/Lunch/Dinner).
   return `<div class="recipes-filters-bar">
-    ${scopeChip('all', 'filterAllRecipes', 'scope')}
-    ${scopeChip('planned', 'filterPlannedDishes', 'scope')}
-    ${mealChip('all', 'filterAllMeals')}
-    ${MEAL_FILTERS.slice(1).map((m) => mealChip(m, `menu.slot.${SLOT_BY_FILTER[m]}`)).join('')}
-  </div>`;
+      ${scopeChip('all', 'filterAllRecipes', 'scope')}
+      ${scopeChip('planned', 'filterPlannedDishes', 'scope')}
+    </div>
+    <div class="recipes-filters-bar">
+      ${mealChip('all', 'filterAllMeals')}
+      ${MEAL_FILTERS.slice(1).map((m) => mealChip(m, `menu.slot.${SLOT_BY_FILTER[m]}`)).join('')}
+    </div>`;
 }
 
 function bindRecipesEvents(container, state, handlers) {

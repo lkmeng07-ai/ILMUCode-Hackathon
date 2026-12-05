@@ -6,7 +6,7 @@ import { renderFridgeView } from './ui-fridge.js';
 import { renderGroceriesView } from './ui-groceries.js';
 import { renderRecipesView } from './ui-recipes.js';
 
-const TABS = ['plan', 'menu', 'fridge', 'groceries'];
+const TABS = ['plan', 'menu', 'fridge', 'recipes', 'groceries'];
 const LANGS = ['en', 'zh', 'bm'];
 
 export function escapeHtml(str) {

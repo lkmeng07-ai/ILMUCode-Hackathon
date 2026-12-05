@@ -159,6 +159,11 @@ const handlers = {
   },
   // Rich menu actions: choose-dish, leftovers and cooked flags (SPEC_v2.md §4.2, §4.3).
   onChooseDish(dayIdx, slot, recipeId) {
+    // Recipes view can assign before any menu exists: grow the menu to fit the chosen day.
+    if (!Array.isArray(state.menu)) state.menu = [];
+    while (state.menu.length <= dayIdx) {
+      state.menu.push({ B: null, L: null, D: null });
+    }
     state.menu[dayIdx][slot] = { recipeId, isLeftover: false, cooked: false };
     persist();
     renderActiveView(state, handlers);

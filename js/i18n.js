@@ -22,7 +22,9 @@ Object.assign(I18N, {
   "menu.leftoverSavedToast": { en: "Saved 2 portions to Fridge Leftovers.", zh: "已将 2 份剩菜存入冰箱剩菜区。", bm: "2 hidangan lebihan disimpan ke Peti Sejuk." },
   "menu.markedCookedToast": { en: "Marked cooked & deducted fridge stock.", zh: "已标记烹饪并扣减冰箱库存。", bm: "Ditanda dimasak & stok peti sejuk ditolak." },
   // Healthy Recipes
-  "navRecipes": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },
+  "nav.recipes": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },
+  "assignDayLabel": { en: "Day", zh: "第几天", bm: "Hari" },
+  "assignMealSlotLabel": { en: "Meal Slot", zh: "餐段", bm: "Slot Makan" },
   "recipesKicker": { en: "YOUR HOME KITCHEN", zh: "家庭厨房食谱库", bm: "DAPUR RUMAH ANDA" },
   "recipesTitle": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },
   "recipesSubtitle": { en: "healthy recipes available to explore & assign.", zh: "道健康食谱可供浏览与排餐。", bm: "resipi sihat tersedia untuk diteroka & dipilih." },

@@ -3,6 +3,7 @@
 import { t, getText } from './i18n.js';
 import { INGREDIENTS, RECIPES } from './data.js';
 import { escapeHtml } from './ui.js';
+import { openRecipeDetailModal } from './ui-recipe-modal.js';
 import {
   calculateMenuSummary,
   isRecipeCompliant,
@@ -287,29 +288,6 @@ function renderChooseDishModal(state, lang, dayIdx, slot) {
     <button type="button" class="secondary" data-modal-close>✕</button>`;
 }
 
-function renderDetailsModal(recipe, state, lang) {
-  const nutrition = recipeNutrition(recipe, state);
-  const rows = getScaledIngredients(recipe, state)
-    .map(({ id, scaledQty }) => {
-      const ing = INGREDIENTS[id];
-      if (!ing) return '';
-      return `<li><span>${escapeHtml(getText(ing.name, lang))}</span>
-        <span class="muted">${Math.round(scaledQty)}${escapeHtml(ing.unit)}</span></li>`;
-    })
-    .join('');
-  const fmt = (n) => Math.round(n);
-  return `<h3>${escapeHtml(getText(recipe.name, lang))}</h3>
-    <p class="muted">${escapeHtml(t(lang, 'menu.prepCookTime', { prep: recipe.prepMin, cook: recipe.cookMin }))}</p>
-    <div class="menu-summary-row">
-      <div class="menu-summary-cell"><span class="muted">kcal</span><strong>${fmt(nutrition.kcal)}</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.protein'))}</span><strong>${fmt(nutrition.protein)}g</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.carbs'))}</span><strong>${fmt(nutrition.carbs)}g</strong></div>
-      <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.fat'))}</span><strong>${fmt(nutrition.fat)}g</strong></div>
-    </div>
-    <ul class="modal-list ingredient-list">${rows}</ul>
-    <button type="button" class="secondary" data-modal-close>✕</button>`;
-}
-
 function bindMenuEvents(container, state, handlers) {
   // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
   if (container.dataset.menuBound === '1') return;
@@ -336,7 +314,7 @@ function bindMenuEvents(container, state, handlers) {
       openModal(container, renderChooseDishModal(state, state.lang, dayIdx, slot));
     } else if (action === 'details') {
       const recipe = RECIPE_BY_ID.get(slotEntryId(state.menu[dayIdx]?.[slot]));
-      if (recipe) openModal(container, renderDetailsModal(recipe, state, state.lang));
+      if (recipe) openRecipeDetailModal(recipe, state);
     } else if (action === 'chooseRecipe') {
       closeModal(container);
       handlers.onChooseDish?.(dayIdx, slot, button.dataset.recipe);

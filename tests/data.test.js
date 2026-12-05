@@ -7,8 +7,8 @@ import { t, getText } from '../js/i18n.js';
 
 const LANGS = ['en', 'zh', 'bm'];
 
-test('exactly 33 ingredients and 24 recipes exist', () => {
-  assert.equal(Object.keys(INGREDIENTS).length, 33);
+test('exactly 42 ingredients and 24 recipes exist', () => {
+  assert.equal(Object.keys(INGREDIENTS).length, 42);
   assert.equal(RECIPES.length, 24);
   for (const r of RECIPES) {
     for (const item of r.ingredients) {

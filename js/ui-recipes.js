@@ -247,14 +247,35 @@ export function renderRecipesView(container, state, handlers) {
 // saved recipe plugs directly into getScaledIngredients, grocery math and Cook Mode.
 
 const CUSTOM_CUISINES = ['C', 'W', 'J', 'K', 'H'];
+
+// Blender / Steamer / Oven / Mixing bowl have no i18n-strings keys, so their en|zh|bm
+// labels live here; the six original tools keep their i18n.js entries.
+const TOOL_LABELS = {
+  blender: { en: 'Blender', zh: '搅拌机', bm: 'Pengisar' },
+  steamer: { en: 'Steamer', zh: '蒸锅', bm: 'Pengukus' },
+  oven: { en: 'Oven', zh: '烤箱', bm: 'Ketuhar' },
+  mixingBowl: { en: 'Mixing bowl', zh: '搅拌碗', bm: 'Mangkuk adun' },
+};
+
 const CREATE_TOOLS = [
   { id: 'pan', key: 'create.tool.pan' },
   { id: 'pot', key: 'create.tool.pot' },
   { id: 'wok', key: 'create.tool.wok' },
+  { id: 'blender' },
   { id: 'riceCooker', key: 'create.tool.riceCooker' },
+  { id: 'steamer' },
+  { id: 'oven' },
+  { id: 'mixingBowl' },
   { id: 'knife', key: 'create.tool.knife' },
   { id: 'board', key: 'create.tool.board' },
 ];
+
+const toolLabel = (id, lang) => {
+  const local = TOOL_LABELS[id];
+  if (local) return local[lang] || local.en;
+  const entry = CREATE_TOOLS.find((tool) => tool.id === id && tool.key);
+  return entry ? t(lang, entry.key) : t(lang, 'create.toolFallback');
+};
 
 const ingredientOptions = (lang) => Object.values(INGREDIENTS).map((ing) =>
   `<option value="${escapeHtml(ing.id)}">${escapeHtml(getText(ing.name, lang))}</option>`).join('');
@@ -302,22 +323,192 @@ function createModalIngredients(backdrop) {
   return list;
 }
 
-// 4 template steps (one per lang) from the chosen ingredients & tools — Cook Mode's
-// step count is fixed at 4, so both auto-generated and typed steps are normalized to it.
-function autoGenerateStepsFor(ingredients, toolObjs, cookMin, lang) {
-  const items = ingredients.map((item) => {
+// ---- Auto-generated steps: classify ingredients, then pick a matching template ----
+// Cook Mode's step count is fixed at 4, so every template emits exactly 4 steps.
+
+const PROTEIN_IDS = new Set(['chicken', 'salmon', 'whitefish', 'fish', 'leanbeef', 'beef',
+  'eggs', 'tofu', 'tempeh', 'prawns', 'edamame']);
+const GRAIN_IDS = new Set(['rice', 'oats', 'noodles', 'quinoa', 'wrap', 'sweetpotato']);
+const LIQUID_UNITS = new Set(['ml', 'l']);
+const DAIRY_SAUCE_OIL_IDS = new Set(['milk', 'yogurt', 'soysauce', 'oliveoil', 'chili']);
+
+// <qty><unit> <name>, e.g. "250ml Low-fat milk" / "100g Carrot" / "1pcs Omega eggs".
+const formatItem = (item, lang) => {
+  const ing = INGREDIENTS[item.id];
+  return `${item.amount}${ing.unit} ${getText(ing.name, lang)}`;
+};
+
+// Split the selected ingredients into liquids / proteins / grains / produce using
+// INGREDIENTS metadata (unit, known id sets); anything unclassified counts as produce.
+function classifyIngredients(ingredients) {
+  const groups = { liquids: [], proteins: [], grains: [], produce: [] };
+  for (const item of ingredients) {
     const ing = INGREDIENTS[item.id];
-    return `${item.amount}${ing.unit} ${getText(ing.name, lang)}`;
-  }).join(', ');
-  const toolName = toolObjs.length > 0
-    ? t(lang, toolObjs[0].key)
-    : t(lang, 'create.toolFallback');
-  return [
-    t(lang, 'create.step.prep', { items }),
-    t(lang, 'create.step.heat', { tool: toolName }),
-    t(lang, 'create.step.cook', { items, min: Math.max(5, cookMin || 10) }),
-    t(lang, 'create.step.serve'),
-  ];
+    if (!ing) continue;
+    if (LIQUID_UNITS.has(ing.unit) || DAIRY_SAUCE_OIL_IDS.has(ing.id)) groups.liquids.push(item);
+    else if (PROTEIN_IDS.has(ing.id)) groups.proteins.push(item);
+    else if (GRAIN_IDS.has(ing.id)) groups.grains.push(item);
+    else groups.produce.push(item);
+  }
+  return groups;
+}
+
+const listItems = (items, lang) => items.map((item) => formatItem(item, lang)).join(', ');
+
+// Template sentences per language. {items}/{grains}/{produce}/{proteins}/{liquids}
+// are ingredient lists; {min} is the cook time; the label string is chosen by mode.
+const STEP_TEMPLATES = {
+  blender: {
+    en: [
+      'Wash, peel, and cut {solids} into small chunks (no need to wash the liquids).',
+      'Add {solids} to the blender and pour in {liquids}.',
+      'Blend on high for 1–2 minutes until smooth and creamy.',
+      'Pour into glasses and serve chilled.',
+    ],
+    zh: [
+      '将{solids}洗净、去皮并切成小块（液体无需清洗）。',
+      '把{solids}放入搅拌机，倒入{liquids}。',
+      '高速搅打 1–2 分钟，直至顺滑细腻。',
+      '倒入杯中，冰凉享用。',
+    ],
+    bm: [
+      'Basuh, kupas dan potong {solids} kepada ketulan kecil (cecair tidak perlu dibasuh).',
+      'Masukkan {solids} ke dalam pengisar dan tuangkan {liquids}.',
+      'Kisar pada kelajuan tinggi selama 1–2 minit hingga licin dan gebu.',
+      'Tuang ke dalam gelas dan hidangkan sejuk.',
+    ],
+  },
+  nocook: {
+    en: [
+      'Wash and slice {produce} into bite-sized pieces.',
+      'Combine {solids} in a mixing bowl (or lay out the wraps).',
+      'Drizzle with {liquids} and toss gently to coat.',
+      'Plate neatly and serve fresh.',
+    ],
+    zh: [
+      '将{produce}洗净并切成适口小块。',
+      '把{solids}放入搅拌碗中拌匀（或摊开卷饼）。',
+      '淋上{liquids}，轻轻拌匀入味。',
+      '整齐装盘，新鲜享用。',
+    ],
+    bm: [
+      'Basuh dan hiris {produce} kepada saiz suapan.',
+      'Gabungkan {solids} dalam mangkuk adun (atau bentangkan kulit wrap).',
+      'Titik {liquids} di atasnya dan kacau perlahan hingga rata.',
+      'Susun dengan kemas dan hidangkan segar.',
+    ],
+  },
+  soup: {
+    en: [
+      'Wash and prep {produce} and {proteins} into bite-sized pieces.',
+      'Bring water or broth to a boil in a pot over medium-high heat.',
+      'Add {grains} and {proteins}, then add {produce} and simmer for {min} minutes until tender.',
+      'Season lightly with {liquids}, ladle into bowls, and serve hot.',
+    ],
+    zh: [
+      '将{produce}和{proteins}洗净并切成适口小块。',
+      '汤锅中火加热，将水或高汤煮沸。',
+      '先下{grains}和{proteins}，再加入{produce}，小火煮 {min} 分钟至软熟。',
+      '用{liquids}轻调味，盛入碗中，趁热享用。',
+    ],
+    bm: [
+      'Basuh dan sediakan {produce} dan {proteins} kepada saiz suapan.',
+      'Didihkan air atau stok dalam periuk atas api sederhana tinggi.',
+      'Masukkan {grains} dan {proteins}, kemudian tambah {produce} dan reneh selama {min} minit hingga lembut.',
+      'Perasakan sedikit dengan {liquids}, ciduk ke dalam mangkuk dan hidangkan panas.',
+    ],
+  },
+  steam: {
+    en: [
+      'Rinse {grains} (if any) and prep {proteins} and {produce}.',
+      'Place the ingredients into the steamer / rice cooker with appropriate water.',
+      'Cook for {min} minutes until fully cooked through.',
+      'Fluff or drizzle with {liquids} and serve warm.',
+    ],
+    zh: [
+      '淘洗{grains}（如有），并将{proteins}和{produce}处理好。',
+      '将食材连同适量的水放入蒸锅 / 电饭煲。',
+      '蒸煮 {min} 分钟，直至完全熟透。',
+      '拌匀松散或淋上{liquids}，温热享用。',
+    ],
+    bm: [
+      'Basuh {grains} (jika ada) dan sediakan {proteins} serta {produce}.',
+      'Letakkan bahan ke dalam pengukus / periuk nasi dengan air yang secukupnya.',
+      'Masak selama {min} minit hingga benar-benar masak.',
+      'Ketuk-ketuk agar longgar atau titik {liquids} dan hidangkan hangat.',
+    ],
+  },
+  fry: {
+    en: [
+      'Wash and cut {proteins} and {produce} into even, bite-sized pieces.',
+      'Heat a lightly oiled pan/wok over medium heat{ovenNote}.',
+      'Cook {proteins} until browned and cooked through, then add {produce} and {grains} and cook for {min} minutes.',
+      'Stir in {liquids}, plate up, and serve hot.',
+    ],
+    zh: [
+      '将{proteins}和{produce}洗净并切成均匀的适口小块。',
+      '平底锅/炒锅加少量油，中火预热{ovenNote}。',
+      '先将{proteins}煎炒至金黄熟透，再加入{produce}和{grains}，继续烹煮 {min} 分钟。',
+      '调入{liquids}，装盘后趁热享用。',
+    ],
+    bm: [
+      'Basuh dan potong {proteins} serta {produce} kepada ketulan sama saiz.',
+      'Panaskan kuali/kuali wok dengan sedikit minyak atas api sederhana{ovenNote}.',
+      'Masak {proteins} hingga keperangan dan masak, kemudian tambah {produce} dan {grains} dan masak selama {min} minit.',
+      'Kacau masuk {liquids}, susun ke pinggan dan hidangkan panas.',
+    ],
+  },
+};
+
+const OVEN_NOTES = {
+  en: ' (or preheat the oven to 190°C if using an Oven)',
+  zh: '（若使用烤箱，预热至 190°C）',
+  bm: ' (atau panaskan ketuhar kepada 190°C jika menggunakan Ketuhar)',
+};
+
+// Used when every selected ingredient is a liquid, so there are no solids to chop;
+// likewise "seasonings" when nothing liquid/dressing was selected.
+const INGREDIENTS_FALLBACK = {
+  en: 'the ingredients', zh: '食材', bm: 'bahan-bahan',
+};
+const SEASONINGS_FALLBACK = {
+  en: 'seasonings', zh: '调味料', bm: 'perasa',
+};
+
+// Pick the template that best matches the tools, cook time, liquids and dish name.
+function stepModeFor({ tools, cookMin, liquids, proteins, dishName }) {
+  const has = (id) => tools.includes(id);
+  const name = (dishName || '').toLowerCase();
+  if (has('blender') || (cookMin === 0 && liquids.length > 0 && proteins.length === 0)) return 'blender';
+  if (cookMin === 0) return 'nocook';
+  if (has('pot') || /soup|porridge|stew|noodle|汤|粥|面/.test(name)) return 'soup';
+  if (has('steamer') || has('riceCooker')) return 'steam';
+  return 'fry';
+}
+
+function autoGenerateStepsFor(ingredients, toolObjs, cookMin, lang, dishName = '') {
+  const { liquids, proteins, grains, produce } = classifyIngredients(ingredients);
+  const tools = toolObjs.map(({ id }) => id);
+  const mode = stepModeFor({ tools, cookMin, liquids, proteins, dishName });
+  // Blender and no-cook steps treat whatever solids exist as "the chunks / the mix";
+  // with all-liquid selections fall back to a generic label.
+  const solidItems = [...produce, ...grains, ...proteins];
+  const fallbackList = (items) => items.length > 0
+    ? listItems(items, lang)
+    : INGREDIENTS_FALLBACK[lang] || INGREDIENTS_FALLBACK.en;
+  const vars = {
+    produce: fallbackList(produce),
+    proteins: fallbackList(proteins),
+    grains: fallbackList(grains),
+    liquids: liquids.length > 0
+      ? listItems(liquids, lang)
+      : SEASONINGS_FALLBACK[lang] || SEASONINGS_FALLBACK.en,
+    solids: fallbackList(solidItems),
+    min: mode === 'soup' ? (cookMin || 12) : mode === 'steam' ? (cookMin || 15) : (cookMin || 10),
+    ovenNote: tools.includes('oven') && mode === 'fry' ? OVEN_NOTES[lang] || OVEN_NOTES.en : '',
+  };
+  return STEP_TEMPLATES[mode][lang].map((template) =>
+    template.replace(/\{(\w+)\}/g, (m, key) => vars[key] ?? m));
 }
 
 const createToolsFrom = (backdrop) => Array.from(backdrop.querySelectorAll('[data-create="tool"][aria-pressed="true"]'))
@@ -331,9 +522,9 @@ function renderCreateModal(state) {
   const slotChecks = SLOTS.map((slot) =>
     `<label class="checkbox"><input type="checkbox" data-create="slot" value="${slot}" ${slot === 'D' ? 'checked' : ''}>
       <span>${escapeHtml(t(lang, `menu.slot.${slot}`))}</span></label>`).join('');
-  const toolChips = CREATE_TOOLS.map(({ id, key }) =>
+  const toolChips = CREATE_TOOLS.map(({ id }) =>
     `<button type="button" class="filter-chip" data-create="tool" data-value="${id}"
-      aria-pressed="${id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(t(lang, key))}</button>`).join('');
+      aria-pressed="${id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(toolLabel(id, lang))}</button>`).join('');
   return `<div class="modal-header">
       <h3>${escapeHtml(t(lang, 'create.title'))}</h3>
       <button type="button" class="secondary" data-modal-close>✕</button>
@@ -417,28 +608,29 @@ function openCreateModal(container, state, handlers) {
     const clampMin = (v) => Math.min(240, Math.max(0, Number(v) || 0));
     const prepMin = clampMin(backdrop.querySelector('[data-create="prepMin"]').value);
     const cookMin = clampMin(backdrop.querySelector('[data-create="cookMin"]').value);
-    const ingredients = createModalIngredients(backdrop);
-    const toolObjs = createToolsFrom(backdrop);
-    // Steps: keep user text if present (one per line), else auto-generate from the chosen
-    // ingredients & tools. Both paths are normalized to exactly 4 steps in every language
-    // (Cook Mode's step count is fixed).
-    const typed = backdrop.querySelector('[data-create="steps"]').value
-      .split('\n').map((s) => s.trim()).filter(Boolean);
-    const norm4 = (list) => {
-      const out = list.slice(0, 4);
-      while (out.length < 4) out.push('—');
-      return out;
-    };
-    const steps = {};
-    const tools = {};
-    for (const l of ['en', 'zh', 'bm']) {
-      steps[l] = typed.length > 0
-        ? norm4(typed)
-        : autoGenerateStepsFor(ingredients, toolObjs, cookMin, l);
-      tools[l] = toolObjs.length > 0
-        ? toolObjs.map(({ key }) => t(l, key))
-        : [t(l, 'create.toolFallback')];
-    }
+      const ingredients = createModalIngredients(backdrop);
+      const toolObjs = createToolsFrom(backdrop);
+      // Steps: keep user text if present (one per line), else auto-generate from the chosen
+      // ingredients & tools. Both paths are normalized to exactly 4 steps in every language
+      // (Cook Mode's step count is fixed).
+      const typed = backdrop.querySelector('[data-create="steps"]').value
+        .split('\n').map((s) => s.trim()).filter(Boolean);
+      const norm4 = (list) => {
+        const out = list.slice(0, 4);
+        while (out.length < 4) out.push('—');
+        return out;
+      };
+      const dishName = name;
+      const steps = {};
+      const tools = {};
+      for (const l of ['en', 'zh', 'bm']) {
+        steps[l] = typed.length > 0
+          ? norm4(typed)
+          : autoGenerateStepsFor(ingredients, toolObjs, cookMin, l, dishName);
+        tools[l] = toolObjs.length > 0
+          ? toolObjs.map(({ id }) => toolLabel(id, l))
+          : [t(l, 'create.toolFallback')];
+      }
     return {
       id: `custom_${Date.now()}`,
       cuisine, slots, prepMin, cookMin,
@@ -474,9 +666,10 @@ function openCreateModal(container, state, handlers) {
         showToast(t(state.lang, 'create.toast.ingredientsMissing'));
         return;
       }
-      const cookMin = Number(backdrop.querySelector('[data-create="cookMin"]').value) || 10;
+      const cookMin = Math.min(240, Math.max(0, Number(backdrop.querySelector('[data-create="cookMin"]').value) || 0));
+      const dishName = (backdrop.querySelector('[data-create="name"]').value || '').trim();
       backdrop.querySelector('[data-create="steps"]').value =
-        autoGenerateStepsFor(ingredients, createToolsFrom(backdrop), cookMin, state.lang).join('\n');
+        autoGenerateStepsFor(ingredients, createToolsFrom(backdrop), cookMin, state.lang, dishName).join('\n');
       return;
     }
     if (e.target.closest('[data-create="save"]')) {

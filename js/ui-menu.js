@@ -8,6 +8,16 @@ const SLOTS = ['B', 'L', 'D'];
 const RECIPE_BY_ID = new Map(RECIPES.map((r) => [r.id, r]));
 const rm = (n) => `RM ${Math.round(n)}`;
 
+// Loading copy lives here (i18n-strings.js is out of scope for this change) but stays
+// localized to every supported language per the en|zh|bm rule.
+const LOADING = {
+  full: { en: 'Building your menu…', zh: '正在生成菜单…', bm: 'Menyediakan menu anda…' },
+  card: { en: 'Finding a new meal…', zh: '正在寻找新菜式…', bm: 'Mencari juadah baharu…' },
+};
+
+const isSwapLoadingAt = (state, dayIdx, slot) =>
+  state.menuLoading?.type === 'swap' && state.menuLoading.dayIdx === dayIdx && state.menuLoading.slot === slot;
+
 function renderSummaryCard(state, lang) {
   const s = calculateMenuSummary(state);
   const d = s.perPersonDaily;
@@ -49,7 +59,7 @@ function renderSummaryCard(state, lang) {
       <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'menu.summary.fat'))}</span>
         <strong>${fmt(d.fat)}g</strong></div>
     </div>
-    <button type="button" class="secondary" data-action="regenerate">${escapeHtml(t(lang, 'menu.btn.regenerate'))}</button>
+    <button type="button" class="secondary" data-action="regenerate"${state.menuLoading ? ' disabled' : ''}>${escapeHtml(t(lang, 'menu.btn.regenerate'))}</button>
   </section>`;
 }
 
@@ -68,6 +78,7 @@ function fridgePills(recipe, state, lang) {
 
 function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
   const time = t(lang, 'menu.prepCookTime', { prep: recipe.prepMin, cook: recipe.cookMin });
+  const swapDisabled = state.menuLoading ? ' disabled' : '';
   return `<article class="card meal-card">
     <div class="recipe-banner">
       <span class="emoji" aria-hidden="true">${escapeHtml(recipe.emoji)}</span>
@@ -76,8 +87,19 @@ function renderRecipeCard(recipe, state, lang, dayIdx, slot) {
     <p class="muted">${escapeHtml(time)}</p>
     ${fridgePills(recipe, state, lang)}
     <div class="meal-actions">
-      <button type="button" class="secondary" data-action="swap" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.swap'))}</button>
+      <button type="button" class="secondary" data-action="swap" data-day="${dayIdx}" data-slot="${slot}"${swapDisabled}>${escapeHtml(t(lang, 'menu.btn.swap'))}</button>
       <button type="button" data-action="cook" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.cook'))}</button>
+    </div>
+  </article>`;
+}
+
+// Swap-in-progress placeholder: replaces only the targeted meal card's content so the
+// rest of the day grid stays readable while the alternative is being picked.
+function renderSwapLoadingCard(lang, dayIdx, slot) {
+  return `<article class="card meal-card">
+    <div class="menu-loading menu-loading-card" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <p class="muted">${escapeHtml(getText(LOADING.card, lang))}</p>
     </div>
   </article>`;
 }
@@ -110,7 +132,7 @@ function renderBlockedCard(lang, dayIdx, slot) {
     <h4>${escapeHtml(t(lang, 'menu.blockedTitle'))}</h4>
     <p class="muted">${escapeHtml(t(lang, 'menu.blockedReason'))}</p>
     <div class="meal-actions">
-      <button type="button" class="secondary" data-action="swap" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.swap'))}</button>
+      <button type="button" class="secondary" data-action="swap" data-day="${dayIdx}" data-slot="${slot}"${state.menuLoading ? ' disabled' : ''}>${escapeHtml(t(lang, 'menu.btn.swap'))}</button>
       <button type="button" class="secondary" data-action="goToPlan" data-day="${dayIdx}" data-slot="${slot}">${escapeHtml(t(lang, 'menu.btn.goToPlan'))}</button>
     </div>
   </article>`;
@@ -119,6 +141,7 @@ function renderBlockedCard(lang, dayIdx, slot) {
 function renderDaySection(state, lang, dayIdx) {
   const day = state.menu[dayIdx] || {};
   const cards = SLOTS.map((slot) => {
+    if (isSwapLoadingAt(state, dayIdx, slot)) return renderSwapLoadingCard(lang, dayIdx, slot);
     const id = day[slot] || null;
     if (id === null) return renderNullSlotCard(lang, dayIdx, slot);
     const recipe = RECIPE_BY_ID.get(id);
@@ -142,6 +165,11 @@ function bindMenuEvents(container, state, handlers) {
     const dayIdx = Number(button.dataset.day);
     const slot = button.dataset.slot;
     const action = button.dataset.action;
+
+    // state is mutated in place by main.js, so this reads live values: while a
+    // regenerate/swap is in flight, stale rendered buttons are no-ops even before
+    // the re-render disables them.
+    if (state.menuLoading && (action === 'swap' || action === 'regenerate')) return;
 
     if (action === 'swap' && handlers.onSwap) {
       handlers.onSwap(dayIdx, slot);
@@ -174,7 +202,12 @@ export function renderMenuView(container, state, handlers) {
     ? `<div class="banner warning" role="alert" style="background: var(--rose, #fdd); padding: 10px 12px; border-radius: 10px; margin-bottom: 12px;">${escapeHtml(t(lang, 'menu.incompleteWarning',
       { slots: missingSlotLabels(state, lang) }))}</div>`
     : '';
-  const days = Array.from({ length: state.days }, (_, i) => renderDaySection(state, lang, i)).join('');
+  const days = state.menuLoading?.type === 'regenerate'
+    ? `<div class="menu-loading menu-loading-full" role="status" aria-live="polite">
+        <span class="spinner" aria-hidden="true"></span>
+        <p class="muted">${escapeHtml(getText(LOADING.full, lang))}</p>
+      </div>`
+    : Array.from({ length: state.days }, (_, i) => renderDaySection(state, lang, i)).join('');
   container.innerHTML = `<h2>${escapeHtml(t(lang, 'menu.title'))}</h2>
     ${incompleteBanner}
     ${renderSummaryCard(state, lang)}

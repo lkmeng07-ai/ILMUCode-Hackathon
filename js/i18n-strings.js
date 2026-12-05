@@ -365,6 +365,16 @@ export const I18N = {
     "zh": "每日菜单",
     "bm": "Menu Harian"
   },
+  "menu.loading": {
+    "en": "Generating menu…",
+    "zh": "正在生成菜单…",
+    "bm": "Menjana menu…"
+  },
+  "menu.swapping": {
+    "en": "Swapping…",
+    "zh": "正在换菜…",
+    "bm": "Menukar…"
+  },
   "menu.incompleteWarning": {
     "en": "No recipe fits your filters for: {slots}. Loosen your allergen, cuisine or dislike filters.",
     "zh": "以下餐次没有符合筛选条件的食谱：{slots}。请放宽过敏原、菜系或不喜欢的选项。",

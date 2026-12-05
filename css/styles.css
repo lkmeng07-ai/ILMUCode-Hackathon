@@ -282,6 +282,51 @@ input[type="range"]::-moz-range-thumb {
 .meal-card { display: flex; flex-direction: column; gap: 10px; }
 .meal-card.blocked { background: var(--rose); }
 
+.menu-loading-full {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 96px;
+  margin-top: 12px;
+  padding: 16px;
+  background: var(--cards);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.meal-card-loading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.meal-card.is-loading .meal-card-loading { flex: none; }
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border: 3px solid var(--blue);
+  border-top-color: var(--coral);
+  border-radius: 50%;
+  animation: spinner-rotate 0.8s linear infinite;
+}
+.menu-loading-full .spinner { width: 24px; height: 24px; }
+
+@keyframes spinner-rotate {
+  to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner { animation: none; }
+  .meal-card.is-loading,
+  .menu-loading-full { animation: none; }
+}
+
 /* ---------- Fridge view ---------- */
 
 #fridge-add-form { display: grid; gap: 10px; margin-top: 12px; }

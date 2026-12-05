@@ -51,24 +51,46 @@ const handlers = {
   },
   // Swap/regenerate update the menu, prune stale inCart keys, persist, and re-render
   // the active view only — chrome (nav highlight) is unaffected by menu changes (SPEC §5).
+  // Both set state.menuLoading (a transient UI flag; store.js never persists it), render the
+  // loading state, and yield one tick so the browser paints before the synchronous solver runs.
+  // The flag also acts as a spam-click guard: a second click while a solve is pending is ignored.
   onSwap(dayIdx, slot) {
-    const before = state.menu[dayIdx]?.[slot] ?? null;
-    const { menu: next, blocked } = swapMealWithStatus(state, dayIdx, slot);
-    if (blocked || (next[dayIdx]?.[slot] ?? null) === before) {
-      showToast(t(state.lang, blocked ? 'alert.swapBlockedBudget' : 'alert.noSwapAlternative'));
-      return;
-    }
-    state.menu = next;
-    pruneStaleInCart();
-    persist();
+    if (state.menuLoading) return;
+    state.menuLoading = { type: 'swap', dayIdx, slot };
     renderActiveView(state, handlers);
+    setTimeout(() => {
+      const before = state.menu[dayIdx]?.[slot] ?? null;
+      let result;
+      try {
+        result = swapMealWithStatus(state, dayIdx, slot);
+      } finally {
+        state.menuLoading = null;
+      }
+      const unchanged = (result.menu[dayIdx]?.[slot] ?? null) === before;
+      state.menu = result.menu;
+      if (result.blocked || unchanged) {
+        showToast(t(state.lang, result.blocked ? 'alert.swapBlockedBudget' : 'alert.noSwapAlternative'));
+      }
+      pruneStaleInCart();
+      persist();
+      renderActiveView(state, handlers);
+    }, 0);
   },
   onRegenerate() {
-    applyMenuStatus(generateMenuWithStatus(state));
-    pruneStaleInCart();
-    persist();
+    if (state.menuLoading) return;
+    state.menuLoading = { type: 'regenerate' };
     renderActiveView(state, handlers);
-    showToast(t(state.lang, 'alert.menuGenerated'));
+    setTimeout(() => {
+      try {
+        applyMenuStatus(generateMenuWithStatus(state));
+      } finally {
+        state.menuLoading = null;
+      }
+      pruneStaleInCart();
+      persist();
+      renderActiveView(state, handlers);
+      showToast(t(state.lang, 'alert.menuGenerated'));
+    }, 0);
   },
   onOpenCook(recipeId) {
     cookState.recipeId = recipeId;

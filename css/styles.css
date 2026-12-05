@@ -570,6 +570,43 @@ input[type="range"]::-moz-range-thumb {
   gap: 12px;
 }
 
+/* Modal header: title left, compact ✕ pinned to the top-right corner. */
+.modal-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.modal-header h3 { flex: 1; min-width: 0; }
+.modal-header .modal-close {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid rgba(37, 41, 50, 0.18);
+  font-size: 14px;
+  line-height: 1;
+  flex: none;
+  margin-left: auto;
+}
+.modal-header .modal-close:hover { background: var(--rose); color: var(--ink); }
+
+/* Choose Dish modal list: name left, RM X · Yg total right, no bullet dots. */
+.choose-dish-list {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.choose-dish-list .choose-option {
+  width: 100%;
+  justify-content: space-between;
+  text-align: left;
+}
+
 /* ---------- Fridge view ---------- */
 
 #fridge-add-form { display: grid; gap: 10px; margin-top: 12px; }

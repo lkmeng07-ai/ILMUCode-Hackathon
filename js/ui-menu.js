@@ -285,9 +285,11 @@ function renderChooseDishModal(state, lang, dayIdx, slot) {
     })
     .join('');
   const list = candidates || `<li class="muted">${escapeHtml(t(lang, 'menu.slotEmpty'))}</li>`;
-  return `<h3>${escapeHtml(t(lang, 'menu.chooseDish'))}</h3>
-    <ul class="modal-list">${list}</ul>
-    <button type="button" class="secondary" data-modal-close>✕</button>`;
+  return `<div class="modal-header">
+      <h3>${escapeHtml(t(lang, 'menu.chooseDish'))}</h3>
+      <button type="button" class="secondary modal-close" data-modal-close>✕</button>
+    </div>
+    <ul class="choose-dish-list">${list}</ul>`;
 }
 
 function bindMenuEvents(container, state, handlers) {

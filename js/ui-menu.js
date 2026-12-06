@@ -192,6 +192,7 @@ function renderDishCard(recipe, state, lang, dayIdx, slot, entry) {
     ? `<span class="pill">${escapeHtml(t(lang, 'fridge.addLeftoverTab'))} · RM 0</span>`
     : `<span class="pill">${escapeHtml(slotLabel)}</span>
        <span class="badge" style="background:#e2f2e4;color:#2e6b3a;">✓ ${escapeHtml(t(lang, 'menu.fitsFamilyPrefs'))}</span>`;
+  const actedClass = (action) => `data-action="${action}" data-day="${dayIdx}" data-slot="${slot}"`;
   const cookedBadge = cooked
     ? `<span class="badge" style="background:#e2f2e4;color:#2e6b3a;">${escapeHtml(t(lang, 'cookedBadge'))}</span>`
     : '';
@@ -201,7 +202,6 @@ function renderDishCard(recipe, state, lang, dayIdx, slot, entry) {
   const fridgeLine = usedNames.length > 0
     ? `<p class="fridge-used" style="color:#2e6b3a;">✓ ${escapeHtml(t(lang, 'menu.fridgeUsedLabel'))}: ${escapeHtml(usedNames.join(', '))}</p>`
     : '';
-  const actedClass = (action) => `data-action="${action}" data-day="${dayIdx}" data-slot="${slot}"`;
   return `<article class="card meal-card dish-card${isLoading ? ' is-loading' : ''}"${isLoading ? ' aria-busy="true"' : ''}>
     <div class="dish-banner ${recipe.gradient}">
       ${dishSvg(recipe.cuisine, recipe.id.charCodeAt(1) || 0)}

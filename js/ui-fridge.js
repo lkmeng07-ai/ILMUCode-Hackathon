@@ -33,6 +33,24 @@ function leftoverPortionsMax(state) {
 
 const optionLabel = (ing, lang) => `${getText(ing.name, lang)} (${ing.unit})`;
 
+// Quantity input adapts to the ingredient's unit: g/ml take coarse numeric steps,
+// countable units (pcs, slices, …) take half-piece steps.
+const qtyInputAttrs = (unit) => unit === 'g' || unit === 'ml'
+  ? { min: '1', step: '10', placeholder: 'e.g. 200' }
+  : { min: '0.5', step: '0.5', placeholder: 'e.g. 2' };
+
+// "Quantity (g)" — the base fridge.qtyLabel string is already localized (en/zh/bm).
+const qtyLabelWithUnit = (lang, unit) => `${t(lang, 'fridge.qtyLabel')} (${unit})`;
+
+function applyQtyUnit(input, label, ing) {
+  if (!input || !ing) return;
+  const { min, step, placeholder } = qtyInputAttrs(ing.unit);
+  input.min = min;
+  input.step = step;
+  input.placeholder = placeholder;
+  if (label) label.textContent = qtyLabelWithUnit(input.dataset.lang || 'en', ing.unit);
+}
+
 function statusOptionHtml(status, lang) {
   return STATUS_OPTIONS.map((opt) =>
     `<option value="${opt.value}" ${opt.value === status ? 'selected' : ''}>${escapeHtml(t(lang, opt.key))}</option>`).join('');
@@ -73,8 +91,8 @@ function renderAddModal(lang, state) {
   const rawTab = `<form id="fridge-add-form" class="fridge-modal-form" novalidate>
       ${field('fridge-ingredient', t(lang, 'fridge.ingredientLabel'),
         `<select id="fridge-ingredient" required>${rawOptions}</select>`)}
-      ${field('fridge-qty', t(lang, 'fridge.qtyLabel'),
-        `<input id="fridge-qty" type="number" min="0.1" step="any" inputmode="decimal" required>`)}
+      ${field('fridge-qty', qtyLabelWithUnit(lang, INGREDIENT_LIST[0].unit),
+        `<input id="fridge-qty" type="number" min="1" step="10" inputmode="decimal" data-lang="${escapeHtml(lang)}" required>`)}
       ${field('fridge-status', t(lang, 'fridge.statusLabel'),
         `<select id="fridge-status">${statusOptionHtml('fresh', lang)}</select>`)}
       <div class="fridge-modal-actions">
@@ -286,6 +304,17 @@ function bindFridgeEvents(container, state, handlers) {
 
   // Status change moves the card between columns in place so the focused select survives.
   container.addEventListener('change', (e) => {
+    if (e.target.matches('#fridge-ingredient')) {
+      const form = e.target.closest('#fridge-add-form');
+      if (form) {
+        applyQtyUnit(
+          form.querySelector('#fridge-qty'),
+          form.querySelector('label[for="fridge-qty"]'),
+          INGREDIENTS[e.target.value],
+        );
+      }
+      return;
+    }
     if (!e.target.matches('[data-status]')) return;
     const row = e.target.closest('[data-uid]');
     if (!row) return;

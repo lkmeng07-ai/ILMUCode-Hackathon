@@ -55,7 +55,8 @@ h4 { font-size: 17px; line-height: 1.35; text-wrap: balance; }
 
 /* ---------- shared controls (44px tap targets + focus rings) ---------- */
 
-button, input, select, label, .checkbox, .chip {
+/* Checkboxes/radios keep their intrinsic size; their pill labels carry the tap target. */
+button, input:not([type="checkbox"], [type="radio"]), select, label, .checkbox, .chip {
   min-height: 48px;
   min-width: 48px;
   font-family: var(--font);
@@ -106,7 +107,15 @@ input, select {
 }
 
 label, .checkbox { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; }
-input[type="checkbox"] { width: 22px; height: 22px; accent-color: var(--coral); flex: none; }
+input[type="checkbox"], input[type="radio"] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  min-width: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--coral);
+}
 
 button:focus-visible, input:focus-visible, select:focus-visible,
 label:focus-visible, .checkbox:focus-visible, .chip:focus-visible,
@@ -903,38 +912,58 @@ input[type="range"]::-moz-range-thumb {
 /* Coral header CTA next to the search bar (mobile-first: full row, then inline). */
 .recipes-header-row > .btn-coral { flex: none; }
 
-/* The create form scrolls inside the modal-card while the header stays put. */
+/* The create form scrolls inside the modal-card while the header stays put.
+   Field blocks are laid out with flex gap so each label+input group gets clean,
+   even 14px separation without margin-collapse double spacing. */
 .create-form {
-  display: grid;
-  gap: 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   padding-right: 4px; /* keeps the scrollbar off the input focus rings */
 }
-.create-form .field { margin: 6px 0; }
+.create-form .field { margin: 0; }
 
-/* Vertical breathing room: labels sit as blocks so inputs never touch the caption below.
-   .field labels keep their grid layout (the gap carries span↔input spacing). */
-.create-form label:not(.field) {
+/* Field captions sit as blocks with fixed spacing so inputs never touch the
+   next label below them; the .field grid gap carries span↔input spacing. */
+.create-form .field > span:first-child {
   display: block;
-}
-.create-form label {
-  margin-top: 12px;
+  margin-top: 0;
   margin-bottom: 6px;
 }
-.create-form > label:first-child,
-.create-form .field:first-child {
-  margin-top: 0;
+.create-form label:not(.field):not(.checkbox) {
+  display: block;
+  margin: 0 0 6px;
 }
 
-/* Prep/cook minutes side by side. */
+/* Meal-slot checkboxes as compact tappable pills (label carries the 42px target). */
+.create-form .chip-row .checkbox.slot-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  min-width: 0;
+  padding: 6px 14px;
+}
+.create-form .checkbox.slot-pill input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  min-height: 18px;
+  min-width: 18px;
+  margin: 0;
+  flex-shrink: 0;
+}
+
+/* Prep/cook minutes side by side on one shared label baseline. */
 .create-mins-row {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  align-items: start;
 }
-.create-mins-row .field { margin: 10px 0; }
+.create-mins-row .field { margin: 0; }
 
 /* Ingredient row: dropdown grows, qty+unit group keeps a fixed column, ✕ stays a 44px target. */
 .create-ingredient-row {
@@ -996,7 +1025,7 @@ input[type="range"]::-moz-range-thumb {
   resize: vertical;
 }
 /* Auto-steps helper sits right under the textarea it fills. */
-.create-form .field .secondary { justify-self: start; margin-top: 6px; }
+.create-form .field .secondary { align-self: flex-start; margin-top: 6px; }
 .create-form .primary { margin-top: 8px; }
 
 /* Live nutrition preview mirrors the detail modal's quad grid. */

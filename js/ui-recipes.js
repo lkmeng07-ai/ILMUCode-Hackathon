@@ -586,7 +586,7 @@ function renderCreateModal(state, editing = null) {
   const cuisineOptions = CUSTOM_CUISINES.map((c) =>
     `<option value="${c}" ${c === (editing?.cuisine || 'C') ? 'selected' : ''}>${escapeHtml(t(lang, `cuisine.${c}`))}</option>`).join('');
   const slotChecks = SLOTS.map((slot) =>
-    `<label class="checkbox"><input type="checkbox" data-create="slot" value="${slot}" ${editing ? editing.slots.includes(slot) : slot === 'D' ? 'checked' : ''}>
+    `<label class="checkbox slot-pill"><input type="checkbox" data-create="slot" value="${slot}" ${editing ? editing.slots.includes(slot) : slot === 'D' ? 'checked' : ''}>
       <span>${escapeHtml(t(lang, `menu.slot.${slot}`))}</span></label>`).join('');
   const toolChips = CREATE_TOOLS.map(({ id }) =>
     `<button type="button" class="filter-chip" data-create="tool" data-value="${id}"

@@ -668,8 +668,14 @@ input[type="range"]::-moz-range-thumb {
 
 /* ---------- Fridge view ---------- */
 
-#fridge-add-form { display: grid; gap: 10px; margin-top: 12px; }
-#fridge-add-form button { justify-self: stretch; }
+/* Fridge "+ Add" modal: tab row, stacked label+control fields, full-width action buttons. */
+.fridge-modal-tabs { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 18px; }
+.fridge-modal-form { display: flex; flex-direction: column; gap: 16px; }
+.fridge-field { display: flex; flex-direction: column; gap: 6px; }
+.fridge-field label { font-size: 14px; font-weight: 600; color: var(--ink, #2C2A29); }
+.fridge-field select, .fridge-field input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px; box-sizing: border-box; }
+.fridge-modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.fridge-modal-actions button { width: 100%; min-height: 46px; }
 
 .fridge-row { padding: 12px 16px; }
 .fridge-row-main {

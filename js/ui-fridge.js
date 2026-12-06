@@ -16,6 +16,10 @@ const INGREDIENT_LIST = Object.values(INGREDIENTS);
 // Modal open state survives re-renders (the container itself is never replaced).
 const modalState = { addOpen: false, addTab: 'raw', assignUid: null };
 
+// Leftover-tab labels kept local (i18n-strings.js is auto-generated, so it stays untouched).
+const DISH_RECIPE_LABEL = { en: 'Dish / Recipe', zh: '菜品 / 食谱', bm: 'Hidangan / Resipi' };
+const PORTIONS_LABEL = { en: 'Portions remaining', zh: '剩余份数', bm: 'Hidangan baki' };
+
 const optionLabel = (ing, lang) => `${getText(ing.name, lang)} (${ing.unit})`;
 
 function statusOptionHtml(status, lang) {
@@ -50,31 +54,42 @@ function renderAddModal(lang, state) {
     `<button type="button" class="chip" data-fridge-modal-tab="${id}"
       aria-pressed="${modalState.addTab === id}" style="min-width:44px;${modalState.addTab === id ? 'background:var(--coral,#F2735E);color:#fff;' : ''}">
       ${escapeHtml(t(lang, key))}</button>`;
-  const rawTab = `<form id="fridge-add-form" novalidate>
-      <label for="fridge-ingredient">${escapeHtml(t(lang, 'fridge.ingredientLabel'))}</label>
-      <select id="fridge-ingredient" required>${rawOptions}</select>
-      <label for="fridge-qty">${escapeHtml(t(lang, 'fridge.qtyLabel'))}</label>
-      <input id="fridge-qty" type="number" min="0.1" step="any" inputmode="decimal" required>
-      <label for="fridge-status">${escapeHtml(t(lang, 'fridge.statusLabel'))}</label>
-      <select id="fridge-status">${statusOptionHtml('fresh', lang)}</select>
-      <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
+  const field = (id, labelText, control) =>
+    `<div class="fridge-field">
+      <label for="${id}">${escapeHtml(labelText)}</label>
+      ${control}
+    </div>`;
+  const rawTab = `<form id="fridge-add-form" class="fridge-modal-form" novalidate>
+      ${field('fridge-ingredient', t(lang, 'fridge.ingredientLabel'),
+        `<select id="fridge-ingredient" required>${rawOptions}</select>`)}
+      ${field('fridge-qty', t(lang, 'fridge.qtyLabel'),
+        `<input id="fridge-qty" type="number" min="0.1" step="any" inputmode="decimal" required>`)}
+      ${field('fridge-status', t(lang, 'fridge.statusLabel'),
+        `<select id="fridge-status">${statusOptionHtml('fresh', lang)}</select>`)}
+      <div class="fridge-modal-actions">
+        <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
+      </div>
     </form>`;
-  const leftoverTab = `<form id="fridge-leftover-form" novalidate>
-      <label for="fridge-leftover-recipe">${escapeHtml(t(lang, 'fridge.ingredientLabel'))}</label>
-      <select id="fridge-leftover-recipe" required>${recipeOptions}</select>
-      <label for="fridge-leftover-portions">${escapeHtml(t(lang, 'fridge.portionsRemaining'))}</label>
-      <input id="fridge-leftover-portions" type="number" min="1" step="1" value="2" inputmode="numeric" required>
-      <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
+  const leftoverTab = `<form id="fridge-leftover-form" class="fridge-modal-form" novalidate>
+      ${field('fridge-leftover-recipe', getText(DISH_RECIPE_LABEL, lang),
+        `<select id="fridge-leftover-recipe" required>${recipeOptions}</select>`)}
+      ${field('fridge-leftover-portions', getText(PORTIONS_LABEL, lang),
+        `<input id="fridge-leftover-portions" type="number" min="1" step="1" value="2" inputmode="numeric" required>`)}
+      <div class="fridge-modal-actions">
+        <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
+      </div>
     </form>`;
   return `<div class="modal-backdrop" data-modal="add" style="${BACKDROP_STYLE}">
     <div class="modal-sheet" role="dialog" aria-modal="true" style="${SHEET_STYLE}">
       <h2>${escapeHtml(t(lang, 'fridge.addBtn'))}</h2>
-      <div class="modal-tabs" role="group" style="display:flex;gap:8px;margin:10px 0 14px;">
+      <div class="fridge-modal-tabs" role="group">
         ${tabBtn('raw', 'fridge.addRawTab')}${tabBtn('leftover', 'fridge.addLeftoverTab')}
       </div>
       ${modalState.addTab === 'raw' ? rawTab : leftoverTab}
-      <button type="button" class="secondary" data-action="close-modal" style="margin-top:12px;width:100%;">
-        ${escapeHtml(t(lang, 'fridge.btn.cancel'))}</button>
+      <div class="fridge-modal-actions">
+        <button type="button" class="secondary" data-action="close-modal">
+          ${escapeHtml(t(lang, 'fridge.btn.cancel'))}</button>
+      </div>
     </div>
   </div>`;
 }

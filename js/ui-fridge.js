@@ -36,7 +36,7 @@ const optionLabel = (ing, lang) => `${getText(ing.name, lang)} (${ing.unit})`;
 // Quantity input adapts to the ingredient's unit: g/ml take coarse numeric steps,
 // countable units (pcs, slices, …) take half-piece steps.
 const qtyInputAttrs = (unit) => unit === 'g' || unit === 'ml'
-  ? { min: '1', step: '10', placeholder: 'e.g. 200' }
+  ? { min: '10', step: '10', placeholder: 'e.g. 200' }
   : { min: '0.5', step: '0.5', placeholder: 'e.g. 2' };
 
 // "Quantity (g)" — the base fridge.qtyLabel string is already localized (en/zh/bm).
@@ -92,7 +92,7 @@ function renderAddModal(lang, state) {
       ${field('fridge-ingredient', t(lang, 'fridge.ingredientLabel'),
         `<select id="fridge-ingredient" required>${rawOptions}</select>`)}
       ${field('fridge-qty', qtyLabelWithUnit(lang, INGREDIENT_LIST[0].unit),
-        `<input id="fridge-qty" type="number" min="1" step="10" inputmode="decimal" data-lang="${escapeHtml(lang)}" required>`)}
+        `<input id="fridge-qty" type="number" min="10" step="10" placeholder="e.g. 200" inputmode="decimal" data-lang="${escapeHtml(lang)}" required>`)}
       ${field('fridge-status', t(lang, 'fridge.statusLabel'),
         `<select id="fridge-status">${statusOptionHtml('fresh', lang)}</select>`)}
       <div class="fridge-modal-actions">

@@ -4,6 +4,14 @@ import { t } from './i18n.js';
 import { escapeHtml, showToast } from './ui.js';
 import { getCompliantRecipes, generateMenuWithStatus, ensureMenuWithinBudget, calculateGroceryList, getMinimumBudgetRM, getAllRecipes } from './logic.js';
 
+// Debounced refreshBudgetMin: slider release and dislike toggles can fire repeatedly,
+// so collapse bursts into one solver probe after 300ms of quiet.
+let budgetMinTimer = null;
+function scheduleBudgetMinRefresh(container, state, options) {
+  clearTimeout(budgetMinTimer);
+  budgetMinTimer = setTimeout(() => refreshBudgetMin(container, state, options), 300);
+}
+
 // Fields whose changes move the checkout or the compliant pool: re-validate the existing menu
 // (days growth is filled by the same generation logic inside ensureMenuWithinBudget).
 const REVALIDATE_SLIDERS = new Set(['days', 'family', 'budget', 'proteinMult']);
@@ -138,7 +146,7 @@ export function renderPlanView(container, state, handlers) {
   // Runs on every render (also after addMember/removeMember) so the slider min tracks
   // the current preferences. getMinimumBudgetRM probes a full generation (~600ms at the
   // extremes), so defer to keep rendering and slider release responsive.
-  setTimeout(() => refreshBudgetMin(container, state, { announce: false }), 0);
+  scheduleBudgetMinRefresh(container, state, { announce: false });
 }
 
 function updatePerPersonDayReadout(container, state) {
@@ -270,10 +278,10 @@ function bindPlanEvents(container, state, handlers) {
         showToast(t(state.lang, 'plan.budgetAdjusted', { n: Math.round(perPersonDay) }));
       }
       lastSize = { days: state.days, family: state.family };
-      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+      scheduleBudgetMinRefresh(container, state, { announce: true });
     }
     if (sliderKey === 'proteinMult') {
-      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+      scheduleBudgetMinRefresh(container, state, { announce: true });
     }
     if (sliderKey && REVALIDATE_SLIDERS.has(sliderKey) && state.menu.length > 0) {
       applyMenuStatus(state, ensureMenuWithinBudget(state));
@@ -292,7 +300,7 @@ function bindPlanEvents(container, state, handlers) {
       const affectsBudgetMin = input.dataset.allergen !== undefined
         || input.dataset.toggle === 'highProtein';
       if (affectsBudgetMin) {
-        setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+        scheduleBudgetMinRefresh(container, state, { announce: true });
       }
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
       save(); updateCounter(state);
@@ -310,7 +318,7 @@ function bindPlanEvents(container, state, handlers) {
       if (i === -1) state.cuisines.push(id); else state.cuisines.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
-      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+      scheduleBudgetMinRefresh(container, state, { announce: true });
       save(); updateCounter(state);
       return;
     }
@@ -322,7 +330,7 @@ function bindPlanEvents(container, state, handlers) {
       if (i === -1) member.dislikes.push(id); else member.dislikes.splice(i, 1);
       button.setAttribute('aria-pressed', String(i === -1));
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
-      setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
+      scheduleBudgetMinRefresh(container, state, { announce: true });
       save(); updateCounter(state);
       return;
     }

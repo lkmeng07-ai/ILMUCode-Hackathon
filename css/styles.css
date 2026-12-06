@@ -28,6 +28,7 @@ html, body {
   margin: 0;
   padding: 0;
   font-family: var(--font);
+  font-size: 18px;
   color: var(--ink);
   background: var(--canvas);
   line-height: 1.55;
@@ -43,8 +44,8 @@ h2 { font-size: 24px; line-height: 1.3; letter-spacing: -0.01em; text-wrap: bala
 h3 { font-size: 18px; line-height: 1.3; text-wrap: balance; }
 h4 { font-size: 17px; line-height: 1.35; text-wrap: balance; }
 
-.muted { color: var(--muted); }
-.small { font-size: 13px; }
+.muted { color: var(--muted); font-size: 16px; }
+.small { font-size: 16px; }
 
 .member-list, .grocery-list, .cook-ingredient-list, .cook-tool-list {
   list-style: none;
@@ -55,7 +56,8 @@ h4 { font-size: 17px; line-height: 1.35; text-wrap: balance; }
 /* ---------- shared controls (44px tap targets + focus rings) ---------- */
 
 button, input, select, label, .checkbox, .chip {
-  min-height: var(--tap);
+  min-height: 48px;
+  min-width: 48px;
   font-family: var(--font);
   font-size: 16px;
 }

@@ -47,6 +47,7 @@ function totalsBar(grocery, lang) {
       <strong>${escapeHtml(fmtRM(grocery.inCartRM))}</strong></div>
     <div class="menu-summary-cell"><span class="muted">${escapeHtml(t(lang, 'groceries.total.remaining'))}</span>
       <strong>${escapeHtml(fmtRM(grocery.remainingRM))}</strong></div>
+    <button type="button" class="secondary" data-action="share-whatsapp">Share on WhatsApp</button>
     <button type="button" class="primary" data-action="copy-list">${escapeHtml(t(lang, 'groceries.btn.copy'))}</button>
   </div>`;
 }
@@ -107,6 +108,11 @@ export function renderGroceriesView(container, state, handlers) {
       if (checkbox) handlers.onToggleCart(checkbox.dataset.cart, checkbox.checked);
     });
     container.addEventListener('click', (e) => {
+      if (e.target.closest('[data-action="share-whatsapp"]')) {
+        const shareText = buildGroceryText(state, calculateGroceryList(state), state.lang);
+        window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');
+        return;
+      }
       if (!e.target.closest('[data-action="copy-list"]')) return;
       const text = buildGroceryText(state, calculateGroceryList(state), state.lang);
       navigator.clipboard.writeText(text)

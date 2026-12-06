@@ -19,6 +19,17 @@ const modalState = { addOpen: false, addTab: 'raw', assignUid: null };
 // Leftover-tab labels kept local (i18n-strings.js is auto-generated, so it stays untouched).
 const DISH_RECIPE_LABEL = { en: 'Dish / Recipe', zh: '菜品 / 食谱', bm: 'Hidangan / Resipi' };
 const PORTIONS_LABEL = { en: 'Portions remaining', zh: '剩余份数', bm: 'Hidangan baki' };
+const LEFTOVER_MAX_HINT = {
+  en: 'Max {n}, same as people cooked for',
+  zh: '最多 {n} 份，与烹饪人数相同',
+  bm: 'Maks {n}, sama dengan bilangan orang dimasak',
+};
+
+// Leftover portions are capped at the household size (what was actually cooked).
+function leftoverPortionsMax(state) {
+  const family = Number(state.family);
+  return Number.isFinite(family) && family >= 1 ? Math.floor(family) : 1;
+}
 
 const optionLabel = (ing, lang) => `${getText(ing.name, lang)} (${ing.unit})`;
 
@@ -70,11 +81,13 @@ function renderAddModal(lang, state) {
         <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
       </div>
     </form>`;
+  const portionsMax = leftoverPortionsMax(state);
   const leftoverTab = `<form id="fridge-leftover-form" class="fridge-modal-form" novalidate>
       ${field('fridge-leftover-recipe', getText(DISH_RECIPE_LABEL, lang),
         `<select id="fridge-leftover-recipe" required>${recipeOptions}</select>`)}
       ${field('fridge-leftover-portions', getText(PORTIONS_LABEL, lang),
-        `<input id="fridge-leftover-portions" type="number" min="1" step="1" value="2" inputmode="numeric" required>`)}
+        `<input id="fridge-leftover-portions" type="number" min="1" max="${portionsMax}" step="1" value="${Math.min(2, portionsMax)}" inputmode="numeric" required>
+        <p class="muted small">${escapeHtml(getText(LEFTOVER_MAX_HINT, lang).replace('{n}', portionsMax))}</p>`)}
       <div class="fridge-modal-actions">
         <button type="submit">${escapeHtml(t(lang, 'fridge.btn.add'))}</button>
       </div>
@@ -247,7 +260,8 @@ function bindFridgeEvents(container, state, handlers) {
     if (loForm) {
       e.preventDefault();
       const recipeId = loForm.querySelector('#fridge-leftover-recipe').value;
-      const portions = Math.max(1, Math.floor(Number(loForm.querySelector('#fridge-leftover-portions').value) || 0));
+      const portions = Math.min(leftoverPortionsMax(state),
+        Math.max(1, Math.floor(Number(loForm.querySelector('#fridge-leftover-portions').value) || 0)));
       if (!getRecipeById(state, recipeId) || !(portions > 0)) {
         showToast(t(state.lang, 'fridge.error.invalidQty'));
         return;

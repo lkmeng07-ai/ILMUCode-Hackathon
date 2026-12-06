@@ -19,7 +19,7 @@ Object.assign(I18N, {
   "menu.saveLeftover": { en: "Save leftover", zh: "存入剩菜", bm: "Simpan lebihan" },
   "menu.markCooked": { en: "Mark cooked", zh: "标记已烹饪", bm: "Tanda dimasak" },
   "menu.cookedDone": { en: "Cooked", zh: "已烹饪", bm: "Dimasak" },
-  "menu.leftoverSavedToast": { en: "Saved 2 portions to Fridge Leftovers.", zh: "已将 2 份剩菜存入冰箱剩菜区。", bm: "2 hidangan lebihan disimpan ke Peti Sejuk." },
+  "menu.leftoverSavedToast": { en: "Saved {n} portions to Fridge Leftovers.", zh: "已将 {n} 份剩菜存入冰箱剩菜区。", bm: "{n} hidangan lebihan disimpan ke Peti Sejuk." },
   "menu.markedCookedToast": { en: "Marked cooked & deducted fridge stock.", zh: "已标记烹饪并扣减冰箱库存。", bm: "Ditanda dimasak & stok peti sejuk ditolak." },
   // Healthy Recipes
   "nav.recipes": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },

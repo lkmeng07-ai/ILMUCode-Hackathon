@@ -13,6 +13,26 @@ import {
 } from './logic.js';
 
 const SLOTS = ['B', 'L', 'D'];
+
+// Localized copy for the leftover-portion chooser (kept here so i18n-strings.js is
+// untouched), per the en|zh|bm rule.
+const LEFTOVER_STRINGS = {
+  title: { en: 'Save leftover', zh: '存入剩菜', bm: 'Simpan lebihan' },
+  label: { en: 'Portions to save', zh: '保存份数', bm: 'Bilangan hidangan' },
+  helper: {
+    en: 'Max {n}, same as people cooked for',
+    zh: '最多 {n} 份，与烹饪人数相同',
+    bm: 'Maks {n}, sama dengan bilangan orang dimasak',
+  },
+  save: { en: 'Save', zh: '保存', bm: 'Simpan' },
+};
+
+// Maximum portions storable as leftovers: the household size (floored), min 1.
+function leftoverMaxPortions(state) {
+  const family = Number(state.family);
+  if (!Number.isFinite(family) || family < 1) return 1;
+  return Math.floor(family);
+}
 const rm = (n) => `RM ${Math.round(n)}`;
 
 // Loading copy lives here (i18n-strings.js is out of scope for this change) but stays
@@ -272,6 +292,20 @@ function closeModal(container) {
   container.querySelector(':scope > .modal-backdrop')?.remove();
 }
 
+// Chooser for how many portions of a dish to store as leftovers, capped at the
+// household size so saved leftovers never exceed what was cooked.
+function renderLeftoverModal(state, lang, dayIdx, slot, recipeId) {
+  const max = leftoverMaxPortions(state);
+  return `<div class="modal-header">
+      <h3>${escapeHtml(getText(LEFTOVER_STRINGS.title, lang))}</h3>
+      <button type="button" class="secondary modal-close" data-modal-close>✕</button>
+    </div>
+    <label for="leftover-portions">${escapeHtml(getText(LEFTOVER_STRINGS.label, lang))}</label>
+    <input type="number" id="leftover-portions" data-leftover-portions min="1" max="${max}" step="1" value="${Math.min(2, max)}">
+    <p class="muted small">${escapeHtml(getText(LEFTOVER_STRINGS.helper, lang)).replace('{n}', max)}</p>
+    <button type="button" data-action="confirmSaveLeftover" data-day="${dayIdx}" data-slot="${slot}" data-recipe="${escapeHtml(recipeId)}">${escapeHtml(getText(LEFTOVER_STRINGS.save, lang))}</button>`;
+}
+
 function renderChooseDishModal(state, lang, dayIdx, slot) {
   const candidates = getCompliantRecipes(state)
     .filter((r) => r.slots.includes(slot))
@@ -323,7 +357,13 @@ function bindMenuEvents(container, state, handlers) {
       closeModal(container);
       handlers.onChooseDish?.(dayIdx, slot, button.dataset.recipe);
     } else if (action === 'saveLeftover') {
-      handlers.onSaveLeftover?.(dayIdx, slot, slotEntryId(state.menu[dayIdx]?.[slot]));
+      const recipeId = slotEntryId(state.menu[dayIdx]?.[slot]);
+      openModal(container, renderLeftoverModal(state, state.lang, dayIdx, slot, recipeId));
+    } else if (action === 'confirmSaveLeftover') {
+      const max = leftoverMaxPortions(state);
+      const portions = Math.max(1, Math.min(max, Math.floor(Number(button.closest('.modal')?.querySelector('[data-leftover-portions]')?.value))));
+      closeModal(container);
+      handlers.onSaveLeftover?.(dayIdx, slot, button.dataset.recipe, Number.isFinite(portions) ? portions : 1);
     } else if (action === 'toggleCooked') {
       handlers.onToggleCooked?.(dayIdx, slot);
     } else if (action === 'goToPlan') {

@@ -737,9 +737,13 @@ const slotEntryId = (entry) => {
 
 // Save `portions` of a cooked recipe as leftovers; never mutates the input state.
 export function saveLeftover(state, recipeId, portions = 2) {
+  const maxPortions = typeof state.family === 'number' ? state.family : 1;
+  let saved = Math.floor(Number(portions));
+  if (!Number.isFinite(saved)) saved = 1;
+  saved = Math.min(Math.max(saved, 1), Math.max(maxPortions, 1));
   const leftovers = [
     ...(state.leftovers || []),
-    { uid: 'lo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), recipeId, portions },
+    { uid: 'lo_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), recipeId, portions: saved },
   ];
   return { ...state, leftovers };
 }

@@ -168,10 +168,11 @@ const handlers = {
     persist();
     renderActiveView(state, handlers);
   },
-  onSaveLeftover(_dayIdx, _slot, recipeId) {
-    Object.assign(state, saveLeftover(state, recipeId, 2));
+  onSaveLeftover(_dayIdx, _slot, recipeId, portions) {
+    const saved = portions === undefined ? 2 : portions;
+    Object.assign(state, saveLeftover(state, recipeId, saved));
     persist();
-    showToast(t(state.lang, 'menu.leftoverSavedToast'));
+    showToast(t(state.lang, 'menu.leftoverSavedToast', { n: state.leftovers[state.leftovers.length - 1].portions }));
     renderActiveView(state, handlers);
   },
   onToggleCooked(dayIdx, slot) {

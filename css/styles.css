@@ -1063,14 +1063,17 @@ input[type="range"]::-moz-range-thumb {
 
 .recipe-meta-trio {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
 }
 .recipe-meta-trio .card {
-  box-shadow: none;
-  padding: 12px;
+  box-shadow: 0 4px 12px rgba(44, 42, 41, 0.04);
+  padding: 14px 10px;
   text-align: center;
-  background: var(--blush);
+  background: #FFFFFF;
+  border: 1px solid rgba(44, 42, 41, 0.08);
+  border-radius: 18px;
 }
 .recipe-meta-trio strong { font-size: 18px; }
 .recipe-meta-trio .muted { font-size: 12px; }

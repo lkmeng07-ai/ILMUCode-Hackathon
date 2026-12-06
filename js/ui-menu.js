@@ -244,7 +244,7 @@ function missingSlotLabels(state, lang) {
     .join(', ');
 }
 
-function renderBlockedCard(lang, dayIdx, slot) {
+function renderBlockedCard(state, lang, dayIdx, slot) {
   return `<article class="card meal-card blocked">
     <h4>${escapeHtml(t(lang, 'menu.blockedTitle'))}</h4>
     <p class="muted">${escapeHtml(t(lang, 'menu.blockedReason'))}</p>
@@ -262,7 +262,7 @@ function renderDaySection(state, lang, dayIdx) {
     if (entry === null) return renderNullSlotCard(lang, dayIdx, slot);
     const recipe = getRecipeById(state, slotEntryId(entry));
     if (!recipe) return renderEmptySlotCard(lang, dayIdx, slot);
-    if (!isRecipeCompliant(recipe, state)) return renderBlockedCard(lang, dayIdx, slot);
+    if (!isRecipeCompliant(recipe, state)) return renderBlockedCard(state, lang, dayIdx, slot);
     return renderDishCard(recipe, state, lang, dayIdx, slot, entry);
   }).join('');
   const paxPill = `<span class="pill">${state.family} ${escapeHtml(t(lang, 'menu.pax'))}</span>`;

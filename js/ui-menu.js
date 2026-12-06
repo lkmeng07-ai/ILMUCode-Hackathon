@@ -107,11 +107,12 @@ function fridgeUsedNames(recipe, state, lang) {
 
 function proteinLine(nutrition, state, lang) {
   const fmt = (n) => Math.round(n);
+  const label = escapeHtml(t(lang, 'menu.proteinLabel'));
   const base = `${escapeHtml(t(lang, 'menu.baseProtein'))} ${fmt(nutrition.baseProtein)}g`;
-  if (state.highProtein && nutrition.addedProtein > 0.5) {
-    return `${base} + ${escapeHtml(t(lang, 'menu.addedProtein'))} +${fmt(nutrition.addedProtein)}g = ${fmt(nutrition.protein)}g ${escapeHtml(t(lang, 'menu.totalProtein'))}`;
+  if (state.highProtein && fmt(nutrition.addedProtein) > 0) {
+    return `${label} ${base} + ${escapeHtml(t(lang, 'menu.proteinBoost'))} ${fmt(nutrition.addedProtein)}g = ${fmt(nutrition.protein)}g`;
   }
-  return `${base} ${escapeHtml(t(lang, 'menu.totalProtein'))}`;
+  return `${label} ${escapeHtml(t(lang, 'menu.proteinPerPerson', { n: fmt(nutrition.protein) }))}`;
 }
 
 // ---- Bespoke inline SVG food illustrations (zero external image URLs) ----

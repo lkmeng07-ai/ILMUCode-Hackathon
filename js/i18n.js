@@ -8,6 +8,9 @@ Object.assign(I18N, {
   // Menu cards
   "menu.pax": { en: "Pax", zh: "人数", bm: "Pax" },
   "menu.fitsFamilyPrefs": { en: "Fits family prefs", zh: "符合家庭忌口", bm: "Sesuai pantang keluarga" },
+  "menu.proteinLabel": { en: "Protein:", zh: "蛋白质：", bm: "Protein:" },
+  "menu.proteinBoost": { en: "Boost", zh: "强化", bm: "Tambahan" },
+  "menu.proteinPerPerson": { en: "{n}g / person", zh: "{n}g / 人", bm: "{n}g / orang" },
   "menu.baseProtein": { en: "Base", zh: "基础", bm: "Asas" },
   "menu.addedProtein": { en: "Added", zh: "增量", bm: "Tambahan" },
   "menu.totalProtein": { en: "total", zh: "总计", bm: "jumlah" },

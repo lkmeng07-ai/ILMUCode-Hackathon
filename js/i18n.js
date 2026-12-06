@@ -113,6 +113,9 @@ Object.assign(I18N, {
   "chipLowSugar": { en: "Low sugar (filter)", zh: "低糖控糖（过滤含糖食谱）", bm: "Kurang gula (tapis resipi manis)" },
   "chipSoftFood": { en: "Soft texture (+5m cook)", zh: "软烂易嚼（多焖煮 5 分钟）", bm: "Tekstur lembut (+5 minit masak)" },
   "chipKidsFriendly": { en: "Kids-friendly", zh: "儿童口味", bm: "Mesra kanak-kanak" },
+  // Cook Mode live servings stepper
+  "cook.pax.dec": { en: "Decrease servings", zh: "减少人数", bm: "Kurangkan hidangan" },
+  "cook.pax.inc": { en: "Increase servings", zh: "增加人数", bm: "Tambah hidangan" },
   // Recipe Detail modal
   "servingsLabel": { en: "Servings", zh: "份数", bm: "Hidangan" },
   "ingredientsNeeded": { en: "Ingredients needed", zh: "所需食材", bm: "Bahan diperlukan" },

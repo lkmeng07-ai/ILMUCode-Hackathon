@@ -1271,6 +1271,39 @@ input[type="range"]::-moz-range-thumb {
 .cook-ingredient-list li:last-child, .cook-tool-list li:last-child { border-bottom: none; }
 .cook-drawer h4 { margin-top: 10px; }
 
+/* Live servings ("pax") stepper: sits on the subtitle row, next to "Scaled for X people". */
+.cook-servings-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.cook-servings-bar .cook-scaled-for { margin: 8px 0; }
+.cook-servings-bar .badge { margin-left: 6px; }
+.cook-pax-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.cook-pax-btn {
+  min-width: 36px;
+  min-height: 36px;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 50%;
+  font-size: 18px;
+  line-height: 1;
+  box-shadow: var(--shadow-soft);
+}
+.cook-pax-count {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  min-width: 2ch;
+  text-align: center;
+}
+
 .cook-footer {
   position: fixed;
   left: 0;

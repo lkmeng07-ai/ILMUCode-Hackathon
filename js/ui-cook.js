@@ -114,7 +114,7 @@ export function renderCookMode(state, cookState, handlers) {
   overlay.innerHTML = `${renderHeader(recipe, state)}
     ${renderStepNav(state, stepIdx)}
     ${renderKitchenNotes(state)}
-    <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)) + softHint)}</p>
+    <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state), state) + softHint)}</p>
     ${renderDrawer(recipe, state, cookState.ingredientsOpen)}
     ${renderFooter(state, stepIdx)}`;
   overlay.hidden = false;

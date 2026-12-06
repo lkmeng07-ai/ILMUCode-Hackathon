@@ -593,14 +593,31 @@ export function swapMealWithStatus(state, dayIdx, slot, rng = Math.random) {
 // and "°C" untouched while still allowing CJK text right after the unit (e.g. "90g糙").
 const STEP_UNIT_PATTERN = '(kg|g|ml|l|pcs|pc|tbsp|tsp|cups?|cloves?|slices?|克|毫升|个|颗|片|汤匙|茶匙|碗|块|biji|sudu besar|sudu kecil|keping|ulas|cawan)';
 
+// Oil / high-sodium sauce keywords (EN/ZH/BM) that mark a step quantity for lessOilSalt halving.
+const STEP_OIL_KEYWORD = /olive oil|sesame oil|soy sauce|oyster sauce|\boil\b|橄榄油|麻油|酱油|蚝油|食用油|油|minyak|kicap|sos tiram/i;
+
+// Standalone egg counts written like "2 eggs" or "2 omega eggs" (no measurement unit) scale
+// by servings just like unit-suffixed amounts.
+const STEP_EGG_PATTERN = /\b(\d+(?:\.\d+)?)\s+(?:[a-zA-Z]+\s+)?(eggs?|鸡蛋|telur)\b/gi;
+
 // Multiply numeric amounts in a step by `servings` when they are immediately followed
 // (optional space) by a measurement unit; everything else passes through unchanged.
-export function scaleStepQuantities(stepText, servings = 1) {
+// With `state`, lessOilSalt halves unit amounts followed within 25 chars by an oil/sauce
+// keyword (e.g. "3ml olive oil" at 4 servings -> "6ml olive oil"), matching the ingredient
+// list's getEffectiveIngredientQty reduction.
+export function scaleStepQuantities(stepText, servings = 1, state = null) {
   if (!stepText || servings === 1) return stepText;
+  const { lessOilSalt } = state ? getActiveDietModifiers(state) : { lessOilSalt: false };
   const re = new RegExp(`(\\d+(?:\\.\\d+)?)(\\s?)${STEP_UNIT_PATTERN}(?![a-zA-Z])`, 'gi');
-  return stepText.replace(re, (match, num, gap, unit) => {
-    const scaled = Number((Number(num) * servings).toFixed(1));
+  const scaledUnits = stepText.replace(re, (match, num, gap, unit, offset) => {
+    const after = stepText.slice(offset + match.length, offset + match.length + 25);
+    const factor = lessOilSalt && STEP_OIL_KEYWORD.test(after) ? 0.5 : 1;
+    const scaled = Number((Number(num) * servings * factor).toFixed(1));
     return `${scaled}${gap}${unit}`;
+  });
+  return scaledUnits.replace(STEP_EGG_PATTERN, (match, num) => {
+    const scaled = Number((Number(num) * servings).toFixed(1));
+    return `${scaled}${match.slice(num.length)}`;
   });
 }
 

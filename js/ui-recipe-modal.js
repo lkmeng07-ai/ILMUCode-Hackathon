@@ -110,7 +110,7 @@ function modalHtml(recipe, state, servings) {
     badges.push(`<span class="badge">${escapeHtml(L(STRINGS.lowGi, lang))}</span>`);
   }
   const toolPills = tools.map((tool) => `<span class="pill fridge">${escapeHtml(tool)}</span>`).join('');
-  const stepItems = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings))}</li>`).join('');
+  const stepItems = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings, state))}</li>`).join('');
   const titleId = `recipe-modal-title-${recipe.id}`;
 
   return `<div class="recipe-modal-card" role="dialog" aria-modal="true" aria-labelledby="${titleId}">
@@ -189,7 +189,7 @@ export function openRecipeDetailModal(recipe, state) {
     incBtn.disabled = servings >= MAX_SERVINGS;
     listEl.innerHTML = ingredientsListHtml(recipe, servings, lang, state);
     dirCountEl.textContent = L(STRINGS.directionsFor, lang).replace('{n}', servings);
-    dirListEl.innerHTML = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings))}</li>`).join('');
+    dirListEl.innerHTML = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings, state))}</li>`).join('');
   };
 
   const close = () => {

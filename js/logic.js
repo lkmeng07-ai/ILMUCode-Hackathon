@@ -761,14 +761,17 @@ export function assignLeftoverToSlot(state, leftoverUid, dayIdx, slot) {
 }
 
 // Toggle a slot's cooked flag; cooking a meal deducts its ingredients from the fridge.
+// Solver-generated slots hold plain recipe-id strings: normalizing them to
+// { recipeId, cooked } entries keeps the dish rendered after marking it cooked.
 export function toggleMealCooked(state, dayIdx, slot) {
   const menu = (state.menu || []).map((day) => ({ ...day }));
   if (!menu[dayIdx] || !menu[dayIdx][slot]) return { ...state, menu };
   const entry = menu[dayIdx][slot];
   const id = slotEntryId(entry);
   const recipe = getRecipeById(state, id);
-  const cooked = !entry.cooked;
-  menu[dayIdx][slot] = { ...entry, cooked };
+  const cooked = !(entry && typeof entry === 'object' && entry.cooked === true);
+  const base = entry && typeof entry === 'object' ? { ...entry } : { recipeId: id };
+  menu[dayIdx][slot] = { ...base, recipeId: id, cooked };
   let fridge = state.fridge;
   if (cooked && recipe) {
     const deduction = new Map();

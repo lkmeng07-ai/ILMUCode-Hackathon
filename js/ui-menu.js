@@ -192,6 +192,12 @@ function renderDishCard(recipe, state, lang, dayIdx, slot, entry) {
     ? `<span class="pill">${escapeHtml(t(lang, 'fridge.addLeftoverTab'))} · RM 0</span>`
     : `<span class="pill">${escapeHtml(slotLabel)}</span>
        <span class="badge" style="background:#e2f2e4;color:#2e6b3a;">✓ ${escapeHtml(t(lang, 'menu.fitsFamilyPrefs'))}</span>`;
+  const cookedBadge = cooked
+    ? `<span class="badge" style="background:#e2f2e4;color:#2e6b3a;">${escapeHtml(t(lang, 'cookedBadge'))}</span>`
+    : '';
+  const cookedButton = cooked
+    ? `<button type="button" class="secondary" disabled aria-disabled="true">${escapeHtml(t(lang, 'cookedBadge'))}</button>`
+    : `<button type="button" class="secondary" ${actedClass('toggleCooked')}>${escapeHtml(t(lang, 'menu.markCooked'))}</button>`;
   const fridgeLine = usedNames.length > 0
     ? `<p class="fridge-used" style="color:#2e6b3a;">✓ ${escapeHtml(t(lang, 'menu.fridgeUsedLabel'))}: ${escapeHtml(usedNames.join(', '))}</p>`
     : '';
@@ -200,7 +206,7 @@ function renderDishCard(recipe, state, lang, dayIdx, slot, entry) {
     <div class="dish-banner ${recipe.gradient}">
       ${dishSvg(recipe.cuisine, recipe.id.charCodeAt(1) || 0)}
     </div>
-    <div class="pill-row">${badge}</div>
+    <div class="pill-row">${badge}${cookedBadge}</div>
     <h4>${escapeHtml(getText(recipe.name, lang))}</h4>
     <p class="muted small">${escapeHtml(time)}</p>
     <p class="protein-line"><strong>${proteinLine(nutrition, state, lang)}</strong></p>
@@ -211,7 +217,7 @@ function renderDishCard(recipe, state, lang, dayIdx, slot, entry) {
       <button type="button" class="secondary" ${actedClass('details')}>${escapeHtml(t(lang, 'menu.detailsNutrition'))}</button>
       <button type="button" class="btn-coral" ${actedClass('cook')}>${escapeHtml(t(lang, 'menu.cookMode'))}</button>
       <button type="button" class="secondary" ${actedClass('saveLeftover')}>${escapeHtml(t(lang, 'menu.saveLeftover'))}</button>
-      <button type="button" class="secondary" ${actedClass('toggleCooked')}>${escapeHtml(cooked ? t(lang, 'menu.cookedDone') : t(lang, 'menu.markCooked'))}</button>
+      ${cookedButton}
     </div>
     ${isLoading ? `<div class="meal-card-loading" role="status" aria-live="polite">
       <span class="loading-spinner" aria-hidden="true"></span>

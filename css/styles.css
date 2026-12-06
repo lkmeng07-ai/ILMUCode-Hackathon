@@ -763,7 +763,14 @@ input[type="range"]::-moz-range-thumb {
 /* Native number spinners are replaced by the stepper buttons above. */
 #fridge-qty::-webkit-outer-spin-button,
 #fridge-qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-#fridge-qty { -moz-appearance: textfield; appearance: textfield; }
+/* Crisp dark value text: the prefilled default must read as a real value, never as
+   greyed-out placeholder text. */
+#fridge-qty {
+  -moz-appearance: textfield;
+  appearance: textfield;
+  color: #2C2A29;
+  opacity: 1;
+}
 .fridge-modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .fridge-modal-actions button { width: 100%; min-height: 46px; }
 

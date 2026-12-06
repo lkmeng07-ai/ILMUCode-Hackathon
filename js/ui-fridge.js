@@ -63,7 +63,10 @@ function applyQtyUnit(input, label, ing) {
     input.dataset.ing = ing.id;
   }
   input.dataset.unit = ing.unit;
-  if (label) label.textContent = qtyLabelWithUnit(input.dataset.lang || 'en', ing.unit);
+  // data-qty-lang (not data-lang): main.js's chrome click handler treats any click on
+  // [data-lang] as a language-switch chip, which would re-render the open modal and
+  // wipe a typed quantity. The prefixed name never matches that selector.
+  if (label) label.textContent = qtyLabelWithUnit(input.dataset.qtyLang || 'en', ing.unit);
 }
 
 function statusOptionHtml(status, lang) {
@@ -113,7 +116,7 @@ function renderAddModal(lang, state) {
           <input id="fridge-qty" type="number" min="10" step="10" placeholder="e.g. 200"
             inputmode="decimal" value="${defaultQtyForUnit(INGREDIENT_LIST[0].unit)}"
             data-ing="${escapeHtml(INGREDIENT_LIST[0].id)}" data-unit="${escapeHtml(INGREDIENT_LIST[0].unit)}"
-            data-lang="${escapeHtml(lang)}" required>
+            data-qty-lang="${escapeHtml(lang)}" required>
           <button type="button" class="fridge-qty-step-btn" data-fridge-qty-step="1"
             aria-label="${escapeHtml(getText(QTY_STEP_UP_LABEL, lang))}">+</button>
         </div>`)}
@@ -346,17 +349,18 @@ function bindFridgeEvents(container, state, handlers) {
   // Status change moves the card between columns in place so the focused select survives.
   container.addEventListener('change', (e) => {
     if (e.target.closest('.modal-backdrop')) {
-      // Only the Add-modal ingredient select adapts the qty control; every other
-      // modal change is inert here — never a re-render.
-      if (e.target.matches('#fridge-ingredient')) {
-        const form = e.target.closest('#fridge-add-form');
-        if (form) {
-          applyQtyUnit(
-            form.querySelector('#fridge-qty'),
-            form.querySelector('label[for="fridge-qty"]'),
-            INGREDIENTS[e.target.value],
-          );
-        }
+      // Only the Add-modal ingredient select itself adapts the qty control (this is
+      // the one place, besides the modal's initial render, that a default quantity
+      // may be written); every other modal change is inert here — never a re-render,
+      // and never a write to #fridge-qty from clicking or focusing it.
+      const form = e.target.closest('#fridge-add-form');
+      const ingredientSelect = form?.querySelector('#fridge-ingredient');
+      if (form && e.target === ingredientSelect) {
+        applyQtyUnit(
+          form.querySelector('#fridge-qty'),
+          form.querySelector('label[for="fridge-qty"]'),
+          INGREDIENTS[e.target.value],
+        );
       }
       return;
     }

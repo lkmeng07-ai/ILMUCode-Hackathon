@@ -2,7 +2,7 @@
 import { t } from './i18n.js';
 import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
-import { getScaledIngredients, scaleStepQuantities, getRecipeById } from './logic.js';
+import { getScaledIngredients, scaleStepQuantities, getRecipeById, getActiveDietModifiers, getEffectiveIngredientQty, OIL_SAUCE_IDS } from './logic.js';
 import { getTotalPax } from './ui-recipe-modal.js';
 import { displayMemberName, displayMemberNote } from './ui-plan.js';
 
@@ -52,13 +52,28 @@ function renderStepNav(state, stepIdx) {
     <div class="cook-jumps">${jumps}</div>`;
 }
 
+// Main cooking step (of the fixed 4-step flow): the only step the soft-texture hint applies to.
+const MAIN_STEP_IDX = 2;
+
+// softTexture member note: extra simmer time appended to the main cooking step.
+const SOFT_TEXTURE_HINT = {
+  en: ' (Simmer 5 extra mins for soft texture)',
+  zh: '（多焖煮 5 分钟至软烂）',
+  bm: ' (Reneh 5 minit lagi untuk tekstur lembut)',
+};
+
 function renderDrawer(recipe, state, open) {
   const lang = state.lang;
+  const lessOilSalt = getActiveDietModifiers(state).lessOilSalt;
   const scaled = getScaledIngredients(recipe, state);
   const items = scaled.map(({ id, scaledQty }) => {
     const ing = INGREDIENTS[id];
     if (!ing) return '';
-    return `<li>${escapeHtml(ing.name[lang])} — ${escapeHtml(formatQty(scaledQty))}${escapeHtml(ing.unit)}</li>`;
+    // lessOilSalt member note: halve oils/high-sodium sauces and tag them.
+    const qty = getEffectiveIngredientQty(id, scaledQty, state);
+    const reduced = lessOilSalt && OIL_SAUCE_IDS.has(id) && formatQty(qty) !== formatQty(scaledQty);
+    const tag = reduced ? ` <span class="qty-reduced-tag">-50%</span>` : '';
+    return `<li>${escapeHtml(ing.name[lang])} — ${escapeHtml(formatQty(qty))}${escapeHtml(ing.unit)}${tag}</li>`;
   }).join('');
   const tools = (recipe.tools?.[lang] || recipe.tools?.en || []).map((tool) => `<li>${escapeHtml(tool)}</li>`).join('');
   const hpBadge = state.highProtein
@@ -93,10 +108,13 @@ export function renderCookMode(state, cookState, handlers) {
   }
   const stepIdx = Math.min(Math.max(cookState.stepIdx, 0), STEP_COUNT - 1);
   const stepText = recipe.steps?.[state.lang]?.[stepIdx] ?? recipe.steps?.en?.[stepIdx] ?? '';
+  const softHint = (stepIdx === MAIN_STEP_IDX && getActiveDietModifiers(state).softTexture)
+    ? SOFT_TEXTURE_HINT[state.lang] || SOFT_TEXTURE_HINT.en
+    : '';
   overlay.innerHTML = `${renderHeader(recipe, state)}
     ${renderStepNav(state, stepIdx)}
     ${renderKitchenNotes(state)}
-    <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)))}</p>
+    <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)) + softHint)}</p>
     ${renderDrawer(recipe, state, cookState.ingredientsOpen)}
     ${renderFooter(state, stepIdx)}`;
   overlay.hidden = false;

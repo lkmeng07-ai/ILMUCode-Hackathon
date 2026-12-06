@@ -104,9 +104,11 @@ Object.assign(I18N, {
   "notePlaceholder": { en: "e.g. Less oil & salt, diabetic-friendly, or kitchen role...", zh: "例如：少油少盐、控糖、或负责煮饭...", bm: "cth. Kurang minyak & garam, mesra diabetes..." },
   "noteHelperHint": { en: "Shown in Cook Mode & Grocery List", zh: "将同步显示在煮饭模式与采购清单顶部", bm: "Dipaparkan dalam Mod Masak & Senarai Belian" },
   "familyKitchenNotes": { en: "Family Kitchen Notes", zh: "家庭饮食备忘", bm: "Nota Dapur Keluarga" },
-  "chipLessOilSalt": { en: "Less oil & salt", zh: "少油少盐", bm: "Kurang minyak & garam" },
-  "chipLowSugar": { en: "Low sugar", zh: "低糖控糖", bm: "Kurang gula" },
-  "chipSoftFood": { en: "Soft texture", zh: "软烂易嚼", bm: "Tekstur lembut" },
+  // Chip labels double as the note phrase appended on tap, so each wording must keep the
+  // keywords logic.js matches on (less oil/少油/少盐, low sugar/低糖/控糖, 软烂, lembut...).
+  "chipLessOilSalt": { en: "Less oil & salt (-50%)", zh: "少油少盐（油盐减半）", bm: "Kurang minyak & garam (-50%)" },
+  "chipLowSugar": { en: "Low sugar (filter)", zh: "低糖控糖（过滤含糖食谱）", bm: "Kurang gula (tapis resipi manis)" },
+  "chipSoftFood": { en: "Soft texture (+5m cook)", zh: "软烂易嚼（多焖煮 5 分钟）", bm: "Tekstur lembut (+5 minit masak)" },
   "chipKidsFriendly": { en: "Kids-friendly", zh: "儿童口味", bm: "Mesra kanak-kanak" }
 });
 

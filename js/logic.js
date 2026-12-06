@@ -26,6 +26,43 @@ export function getRecipeById(state, id) {
   return RECIPES.find((r) => r.id === id) || null;
 }
 
+// ---- Family member note modifiers ----
+
+// Note text patterns (EN/ZH/BM) that activate a household-wide dietary modifier.
+export const DIET_NOTE_PATTERNS = {
+  lessOilSalt: /less oil|less salt|少油|少盐|kurang minyak|kurang garam/i,
+  lowSugar: /low sugar|diabetic|低糖|控糖|无糖|kurang gula/i,
+  softTexture: /soft texture|软烂|elderly|lembut/i,
+};
+
+// Oil / high-sodium sauce ids whose quantities are halved by lessOilSalt. Covers both the
+// spec spellings and the actual data.js ids (oliveoil, soysauce, oyster_sauce).
+export const OIL_SAUCE_IDS = new Set([
+  'olive_oil', 'oliveoil', 'soy_sauce', 'soysauce', 'low_sodium_soy_sauce', 'oyster_sauce', 'sesame_oil',
+]);
+
+// Sugar-heavy built-in ingredient ids blocked by lowSugar.
+const SUGARY_IDS = new Set(['honey', 'banana']);
+
+export function getActiveDietModifiers(state) {
+  const mods = { lessOilSalt: false, lowSugar: false, softTexture: false };
+  for (const member of state.members || []) {
+    const note = typeof member?.note === 'string' ? member.note : '';
+    if (!note) continue;
+    for (const key of Object.keys(DIET_NOTE_PATTERNS)) {
+      if (DIET_NOTE_PATTERNS[key].test(note)) mods[key] = true;
+    }
+  }
+  return mods;
+}
+
+// Oil/sauce quantity after the lessOilSalt note modifier: halved (1 decimal) for oils and
+// high-sodium sauces, unchanged for everything else.
+export function getEffectiveIngredientQty(ingredientId, baseQty, state) {
+  if (!OIL_SAUCE_IDS.has(ingredientId) || !getActiveDietModifiers(state).lessOilSalt) return baseQty;
+  return Math.round(baseQty * 0.5 * 10) / 10;
+}
+
 const proteinFactor = (state) =>
   state.highProtein ? Math.min(1.95, Math.max(1.35, (state.proteinMult / 1.8) * 1.35)) : 1;
 
@@ -40,13 +77,19 @@ const dislikedIngredientIds = (state) => {
 };
 
 // Zero fallbacks: an unknown ingredient or any filter hit makes the recipe non-compliant.
+// lowSugar (member note modifier) also blocks built-in recipes with honey or sugar-heavy
+// ingredients — custom recipes are exempt so users' own creations are never hidden.
+const isBuiltInRecipe = (recipe) => RECIPES.some((r) => r.id === recipe?.id);
+
 export function isRecipeCompliant(recipe, state) {
   const disliked = dislikedIngredientIds(state);
+  const { lowSugar } = getActiveDietModifiers(state);
   for (const item of recipe.ingredients) {
     const ing = INGREDIENTS[item.id];
     if (!ing) return false;
     if (ing.allergens.some((a) => state.allergens.includes(a))) return false;
     if (disliked.has(item.id)) return false;
+    if (lowSugar && isBuiltInRecipe(recipe) && SUGARY_IDS.has(item.id)) return false;
   }
   return state.cuisines.length === 0 || state.cuisines.includes(recipe.cuisine);
 }
@@ -593,7 +636,9 @@ const computeGroceryList = (state, mealIds) => {
     const recipe = getRecipeById(state, id);
     if (!recipe) continue;
     for (const { id: ingId, scaledQty } of getScaledIngredients(recipe, state)) {
-      totalNeeded.set(ingId, (totalNeeded.get(ingId) || 0) + scaledQty);
+      // lessOilSalt member note: halved oil/sauce needs can lower the grocery pack count.
+      const effectiveQty = getEffectiveIngredientQty(ingId, scaledQty, state);
+      totalNeeded.set(ingId, (totalNeeded.get(ingId) || 0) + effectiveQty);
     }
   }
   const fridgeTotal = new Map();

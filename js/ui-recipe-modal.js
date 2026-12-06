@@ -4,7 +4,7 @@ import { t } from './i18n.js';
 import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
 import { formatQty } from './ui-cook.js';
-import { scaleStepQuantities } from './logic.js';
+import { scaleStepQuantities, getActiveDietModifiers, getEffectiveIngredientQty, OIL_SAUCE_IDS } from './logic.js';
 
 const MIN_SERVINGS = 1;
 const MAX_SERVINGS = 20;
@@ -72,12 +72,18 @@ function nutritionPerPerson(recipe) {
   return totals;
 }
 
-function ingredientsListHtml(recipe, servings, lang) {
+// lessOilSalt member note: oils/high-sodium sauces show the halved amount with a -50% tag.
+const REDUCED_TAG = { en: '-50%', zh: '-50%', bm: '-50%' };
+
+function ingredientsListHtml(recipe, servings, lang, state) {
+  const lessOilSalt = state ? getActiveDietModifiers(state).lessOilSalt : false;
   return recipe.ingredients.map((item) => {
     const ing = INGREDIENTS[item.id];
     if (!ing) return '';
-    const qty = formatQty(item.amount * servings);
-    return `<li><span>${escapeHtml(L(ing.name, lang))}</span>
+    const baseQty = item.amount * servings;
+    const qty = formatQty(getEffectiveIngredientQty(item.id, baseQty, state));
+    const reduced = lessOilSalt && OIL_SAUCE_IDS.has(item.id) && qty !== formatQty(baseQty);
+    return `<li><span>${escapeHtml(L(ing.name, lang))}${reduced ? ` <span class="qty-reduced-tag">${escapeHtml(L(REDUCED_TAG, lang))}</span>` : ''}</span>
       <span class="qty">${escapeHtml(qty)} ${escapeHtml(ing.unit)}</span></li>`;
   }).join('');
 }
@@ -142,7 +148,7 @@ function modalHtml(recipe, state, servings) {
           <button type="button" data-serv="inc" aria-label="${escapeHtml(L(STRINGS.servingsInc, lang))}">+</button>
         </div>
         <h4>${escapeHtml(L(STRINGS.ingredientsNeeded, lang))}</h4>
-        <ul class="recipe-ingredients-list">${ingredientsListHtml(recipe, servings, lang)}</ul>
+        <ul class="recipe-ingredients-list">${ingredientsListHtml(recipe, servings, lang, state)}</ul>
         <h4>${escapeHtml(L(STRINGS.nutritionFacts, lang))}</h4>
         ${nutritionGridHtml(recipe, lang)}
       </section>
@@ -181,7 +187,7 @@ export function openRecipeDetailModal(recipe, state) {
     countEl.textContent = String(servings);
     decBtn.disabled = servings <= MIN_SERVINGS;
     incBtn.disabled = servings >= MAX_SERVINGS;
-    listEl.innerHTML = ingredientsListHtml(recipe, servings, lang);
+    listEl.innerHTML = ingredientsListHtml(recipe, servings, lang, state);
     dirCountEl.textContent = L(STRINGS.directionsFor, lang).replace('{n}', servings);
     dirListEl.innerHTML = steps.map((step) => `<li>${escapeHtml(scaleStepQuantities(step, servings))}</li>`).join('');
   };

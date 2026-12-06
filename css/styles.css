@@ -1016,6 +1016,20 @@ input[type="range"]::-moz-range-thumb {
   text-align: right;
 }
 
+/* lessOilSalt member note: subtle -50% marker next to reduced oil/sauce quantities. */
+.qty-reduced-tag {
+  display: inline-block;
+  margin-left: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--rose);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 600;
+  vertical-align: middle;
+}
+.cook-ingredient-list .qty-reduced-tag { margin-left: 6px; }
+
 .nutrition-quad-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);

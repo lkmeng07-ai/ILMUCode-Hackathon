@@ -24,6 +24,9 @@ const LEFTOVER_MAX_HINT = {
   zh: '最多 {n} 份，与烹饪人数相同',
   bm: 'Maks {n}, sama dengan bilangan orang dimasak',
 };
+// Stepper aria-labels for the Add-modal quantity control (kept local, like the labels above).
+const QTY_STEP_DOWN_LABEL = { en: 'Decrease quantity', zh: '减少数量', bm: 'Kurangkan kuantiti' };
+const QTY_STEP_UP_LABEL = { en: 'Increase quantity', zh: '增加数量', bm: 'Tambah kuantiti' };
 
 // Leftover portions are capped at the household size (what was actually cooked).
 function leftoverPortionsMax(state) {
@@ -35,9 +38,13 @@ const optionLabel = (ing, lang) => `${getText(ing.name, lang)} (${ing.unit})`;
 
 // Quantity input adapts to the ingredient's unit: g/ml take coarse numeric steps,
 // countable units (pcs, slices, …) take half-piece steps.
-const qtyInputAttrs = (unit) => unit === 'g' || unit === 'ml'
-  ? { min: '10', step: '10', placeholder: 'e.g. 200' }
-  : { min: '0.5', step: '0.5', placeholder: 'e.g. 2' };
+const isGramUnit = (unit) => unit === 'g' || unit === 'ml';
+const qtyInputAttrs = (unit) => isGramUnit(unit)
+  ? { min: 10, step: 10, placeholder: 'e.g. 200' }
+  : { min: 0.5, step: 0.5, placeholder: 'e.g. 2' };
+// Sensible default shown when the modal opens or the ingredient changes, so stepping
+// and submitting never start from an empty field.
+const defaultQtyForUnit = (unit) => (isGramUnit(unit) ? 200 : 2);
 
 // "Quantity (g)" — the base fridge.qtyLabel string is already localized (en/zh/bm).
 const qtyLabelWithUnit = (lang, unit) => `${t(lang, 'fridge.qtyLabel')} (${unit})`;
@@ -48,6 +55,14 @@ function applyQtyUnit(input, label, ing) {
   input.min = min;
   input.step = step;
   input.placeholder = placeholder;
+  // Ingredient changed → prefill a sensible default (dataset.ing tracks the last one
+  // applied; the input itself is never re-rendered, so a typed value survives until
+  // the user actually picks a different ingredient).
+  if (input.dataset.ing !== ing.id) {
+    input.value = defaultQtyForUnit(ing.unit);
+    input.dataset.ing = ing.id;
+  }
+  input.dataset.unit = ing.unit;
   if (label) label.textContent = qtyLabelWithUnit(input.dataset.lang || 'en', ing.unit);
 }
 
@@ -92,7 +107,16 @@ function renderAddModal(lang, state) {
       ${field('fridge-ingredient', t(lang, 'fridge.ingredientLabel'),
         `<select id="fridge-ingredient" required>${rawOptions}</select>`)}
       ${field('fridge-qty', qtyLabelWithUnit(lang, INGREDIENT_LIST[0].unit),
-        `<input id="fridge-qty" type="number" min="10" step="10" placeholder="e.g. 200" inputmode="decimal" data-lang="${escapeHtml(lang)}" required>`)}
+        `<div class="fridge-qty-stepper">
+          <button type="button" class="fridge-qty-step-btn" data-fridge-qty-step="-1"
+            aria-label="${escapeHtml(getText(QTY_STEP_DOWN_LABEL, lang))}">−</button>
+          <input id="fridge-qty" type="number" min="10" step="10" placeholder="e.g. 200"
+            inputmode="decimal" value="${defaultQtyForUnit(INGREDIENT_LIST[0].unit)}"
+            data-ing="${escapeHtml(INGREDIENT_LIST[0].id)}" data-unit="${escapeHtml(INGREDIENT_LIST[0].unit)}"
+            data-lang="${escapeHtml(lang)}" required>
+          <button type="button" class="fridge-qty-step-btn" data-fridge-qty-step="1"
+            aria-label="${escapeHtml(getText(QTY_STEP_UP_LABEL, lang))}">+</button>
+        </div>`)}
       ${field('fridge-status', t(lang, 'fridge.statusLabel'),
         `<select id="fridge-status">${statusOptionHtml('fresh', lang)}</select>`)}
       <div class="fridge-modal-actions">
@@ -237,6 +261,20 @@ function renderHeader(lang) {
 
 // ---- Events ----
 
+// Stepper (+/-) for the Add-modal quantity: computes from the input's current value
+// (falling back to the unit default when empty) and writes the result back in place —
+// no re-render, so focus and any typed value outside the step grid are respected.
+function stepModalQty(form, direction) {
+  const input = form.querySelector('#fridge-qty');
+  if (!input) return;
+  const unit = input.dataset.unit;
+  const { min, step } = qtyInputAttrs(unit);
+  const current = Number(input.value);
+  const base = Number.isFinite(current) && current > 0 ? current : defaultQtyForUnit(unit);
+  const next = Math.max(min, Math.round((base + direction * step) / step) * step);
+  input.value = String(isGramUnit(unit) ? Math.round(next) : next);
+}
+
 // After a status change, move the card between the two columns in place (focused select is
 // preserved) and refresh both count pills — no full re-render.
 function moveCardBetweenColumns(row, status, lang) {
@@ -290,7 +328,10 @@ function bindFridgeEvents(container, state, handlers) {
   });
 
   // Focus rule: qty edits persist directly — the focused input is never re-rendered.
+  // Anything typed inside a modal form is deliberately ignored: no handler here (or
+  // anywhere) may call rerender() on a modal input event, or the modal DOM resets.
   container.addEventListener('input', (e) => {
+    if (e.target.closest('.modal-backdrop')) return;
     if (!e.target.matches('[data-qty]')) return;
     const row = e.target.closest('[data-uid]');
     if (!row) return;
@@ -304,14 +345,18 @@ function bindFridgeEvents(container, state, handlers) {
 
   // Status change moves the card between columns in place so the focused select survives.
   container.addEventListener('change', (e) => {
-    if (e.target.matches('#fridge-ingredient')) {
-      const form = e.target.closest('#fridge-add-form');
-      if (form) {
-        applyQtyUnit(
-          form.querySelector('#fridge-qty'),
-          form.querySelector('label[for="fridge-qty"]'),
-          INGREDIENTS[e.target.value],
-        );
+    if (e.target.closest('.modal-backdrop')) {
+      // Only the Add-modal ingredient select adapts the qty control; every other
+      // modal change is inert here — never a re-render.
+      if (e.target.matches('#fridge-ingredient')) {
+        const form = e.target.closest('#fridge-add-form');
+        if (form) {
+          applyQtyUnit(
+            form.querySelector('#fridge-qty'),
+            form.querySelector('label[for="fridge-qty"]'),
+            INGREDIENTS[e.target.value],
+          );
+        }
       }
       return;
     }
@@ -325,6 +370,12 @@ function bindFridgeEvents(container, state, handlers) {
   });
 
   container.addEventListener('click', (e) => {
+    const stepper = e.target.closest('[data-fridge-qty-step]');
+    if (stepper) {
+      e.preventDefault();
+      stepModalQty(stepper.closest('#fridge-add-form'), Number(stepper.dataset.fridgeQtyStep));
+      return;
+    }
     const delFridge = e.target.closest('[data-action="delete-fridge"]');
     if (delFridge) {
       const row = delFridge.closest('[data-uid]');
@@ -372,6 +423,18 @@ function bindFridgeEvents(container, state, handlers) {
       modalState.assignUid = null;
       rerender();
     }
+  });
+
+  // Escape closes the open modal. Other views bind Escape on this same shared container
+  // and remove any .modal-backdrop child, so this handler always resets modalState to
+  // match the DOM — otherwise addOpen stays true and the next render resurrects the
+  // modal with its fields (and typed quantity) wiped.
+  container.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!modalState.addOpen && !modalState.assignUid) return;
+    modalState.addOpen = false;
+    modalState.assignUid = null;
+    rerender();
   });
 }
 

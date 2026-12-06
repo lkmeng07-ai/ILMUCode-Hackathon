@@ -736,6 +736,34 @@ input[type="range"]::-moz-range-thumb {
 .fridge-field { display: flex; flex-direction: column; gap: 6px; }
 .fridge-field label { font-size: 14px; font-weight: 600; color: var(--ink, #2C2A29); }
 .fridge-field select, .fridge-field input { width: 100%; min-height: 44px; padding: 10px 14px; border-radius: 14px; box-sizing: border-box; }
+
+/* Quantity stepper: - / + buttons flanking the numeric input (custom spinners; the
+   native number spinners are hidden below). Works with touch, mouse and keyboard. */
+.fridge-qty-stepper {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+  flex: none;
+}
+.fridge-qty-stepper input { width: 100%; flex: 1 1 auto; text-align: center; }
+.fridge-qty-step-btn {
+  flex: none;
+  min-width: var(--tap);
+  min-height: 44px;
+  width: 44px;
+  padding: 0;
+  font-size: 20px;
+  line-height: 1;
+  border-radius: 14px;
+  background: var(--blue);
+  color: var(--ink);
+  box-shadow: var(--ring);
+}
+.fridge-qty-step-btn:hover { background: var(--cream); }
+/* Native number spinners are replaced by the stepper buttons above. */
+#fridge-qty::-webkit-outer-spin-button,
+#fridge-qty::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+#fridge-qty { -moz-appearance: textfield; appearance: textfield; }
 .fridge-modal-actions { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
 .fridge-modal-actions button { width: 100%; min-height: 46px; }
 

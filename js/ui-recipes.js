@@ -600,26 +600,26 @@ function renderCreateModal(state, editing = null) {
     return local && local !== editing.name?.en ? escapeHtml(local) : '';
   };
   const stepsValue = escapeHtml((stepsByLang[lang] || []).join('\n'));
-  const localNameField = (l) => `<label class="field">
+  const localNameField = (l) => `<label class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
         <span>${escapeHtml(getText(LOCALIZED_NAME_LABELS[l], lang))}</span>
-        <input type="text" data-create="nameLocal" data-lang="${l}" maxlength="60" value="${localNameValue(l)}">
+        <input type="text" data-create="nameLocal" data-lang="${l}" maxlength="60" value="${localNameValue(l)}" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">
       </label>`;
   return `<div class="modal-header">
       <h3>${escapeHtml(t(lang, editing ? 'editRecipeTitle' : 'create.title'))}</h3>
       <button type="button" class="secondary" data-modal-close>✕</button>
     </div>
     <div class="create-form" data-create="form">
-      <label class="field">
+      <label class="field" style="display: block !important; margin: 4px 0 6px 0 !important; position: static !important;">
         <span>${escapeHtml(t(lang, 'create.dishName'))}</span>
-        <input type="text" data-create="name" maxlength="60" value="${nameValue}">
+        <input type="text" data-create="name" maxlength="60" value="${nameValue}" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">
       </label>
       ${localNameField('zh')}
       ${localNameField('bm')}
-      <label class="field">
+      <label class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
         <span>${escapeHtml(t(lang, 'create.cuisine'))}</span>
-        <select data-create="cuisine">${cuisineOptions}</select>
+        <select data-create="cuisine" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">${cuisineOptions}</select>
       </label>
-      <div class="field">
+      <div class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
         <span>${escapeHtml(t(lang, 'create.mealSlots'))}</span>
         <div class="chip-row">${slotChecks}</div>
       </div>

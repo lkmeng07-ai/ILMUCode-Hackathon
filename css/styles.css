@@ -987,6 +987,31 @@ input[type="range"]::-moz-range-thumb {
 /* Live nutrition preview mirrors the detail modal's quad grid. */
 .create-form .nutrition-quad-grid { margin: 8px 0; }
 
+/* ---------- Assign to Daily Menu modal ---------- */
+
+/* Dish name sits cleanly between the header and the form. */
+.assign-dish-subtitle {
+  margin: 4px 0 16px;
+  color: var(--muted);
+  font-size: 15px;
+}
+.assign-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.assign-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.assign-field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 14px;
+}
+
 /* ---------- recipe emoji gradient banner ---------- */
 
 .recipe-banner {

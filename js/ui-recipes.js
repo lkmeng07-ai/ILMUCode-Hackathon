@@ -156,14 +156,22 @@ function renderAssignModal(recipe, state, lang) {
     `<option value="${i}">${escapeHtml(t(lang, 'menu.dayLabel', { n: i + 1 }))}</option>`).join('');
   const slotOptions = SLOTS.map((slot) =>
     `<option value="${slot}">${escapeHtml(t(lang, `menu.slot.${slot}`))}</option>`).join('');
-  return `<h3>${escapeHtml(t(lang, 'assignSlotTitle'))}</h3>
-    <p class="muted">${escapeHtml(getText(recipe.name, lang))}</p>
-    <label>${escapeHtml(t(lang, 'assignDayLabel'))}
-      <select data-assign="day">${dayOptions}</select></label>
-    <label>${escapeHtml(t(lang, 'assignMealSlotLabel'))}
-      <select data-assign="slot">${slotOptions}</select></label>
-    <button type="button" class="primary" data-action="confirmAssign" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'addToMenuBtn'))}</button>
-    <button type="button" class="secondary" data-modal-close>✕</button>`;
+  return `<div class="modal-header">
+      <h3>${escapeHtml(t(lang, 'assignSlotTitle'))}</h3>
+      <button type="button" class="secondary" data-modal-close>✕</button>
+    </div>
+    <p class="assign-dish-subtitle">${escapeHtml(getText(recipe.name, lang))}</p>
+    <div class="assign-form">
+      <div class="assign-field">
+        <label for="assign-day">${escapeHtml(t(lang, 'assignDayLabel'))}</label>
+        <select id="assign-day" data-assign="day">${dayOptions}</select>
+      </div>
+      <div class="assign-field">
+        <label for="assign-slot">${escapeHtml(t(lang, 'assignMealSlotLabel'))}</label>
+        <select id="assign-slot" data-assign="slot">${slotOptions}</select>
+      </div>
+      <button type="button" class="btn-coral" data-action="confirmAssign" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'addToMenuBtn'))}</button>
+    </div>`;
 }
 
 function renderFilters(state, lang) {

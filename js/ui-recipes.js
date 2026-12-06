@@ -278,6 +278,14 @@ const TOOL_LABELS = {
   mixingBowl: { en: 'Mixing bowl', zh: '搅拌碗', bm: 'Mangkuk adun' },
 };
 
+// Section header that spells out the per-1-person convention up front, so the qty
+// input can carry a short placeholder instead of a truncated "per person" hint.
+const INGREDIENTS_HEADER = {
+  en: 'Ingredients (per 1 person)',
+  zh: '食材（每人份用量）',
+  bm: 'Bahan-bahan (untuk 1 orang)',
+};
+
 const CREATE_TOOLS = [
   { id: 'pan', key: 'create.tool.pan' },
   { id: 'pot', key: 'create.tool.pot' },
@@ -592,7 +600,7 @@ function renderCreateModal(state, editing = null) {
         </label>
       </div>
       <div class="field">
-        <span>${escapeHtml(t(lang, 'create.ingredients'))}</span>
+        <span>${escapeHtml(INGREDIENTS_HEADER[lang] || INGREDIENTS_HEADER.en)}</span>
         <div data-create="rows"></div>
         <button type="button" class="secondary" data-create="addRow">${escapeHtml(t(lang, 'create.addIngredient'))}</button>
       </div>
@@ -612,14 +620,19 @@ function renderCreateModal(state, editing = null) {
     </div>`;
 }
 
-// One dynamic ingredient row: ingredient dropdown + per-person qty + remove button.
+// One dynamic ingredient row: ingredient dropdown (unit shown in each option) +
+// per-person qty input with a live unit suffix badge + remove button.
 function ingredientRowHtml(lang, selectedId = '', qty = '') {
   const options = Object.values(INGREDIENTS).map((ing) =>
-    `<option value="${escapeHtml(ing.id)}" ${ing.id === selectedId ? 'selected' : ''}>${escapeHtml(getText(ing.name, lang))}</option>`).join('');
+    `<option value="${escapeHtml(ing.id)}" ${ing.id === selectedId ? 'selected' : ''}>${escapeHtml(getText(ing.name, lang))} (${escapeHtml(ing.unit)})</option>`).join('');
+  const unit = (INGREDIENTS[selectedId] || Object.values(INGREDIENTS)[0]).unit;
   return `<div class="create-ingredient-row" data-create="row">
     <select data-create="ingredient">${options}</select>
-    <input type="number" data-create="qty" min="0" step="any" value="${qty}"
-      placeholder="${escapeHtml(t(lang, 'create.qtyPerPerson'))}" aria-label="${escapeHtml(t(lang, 'create.qtyPerPerson'))}">
+    <div class="qty-unit-group">
+      <input type="number" data-create="qty" min="0" step="any" value="${qty}"
+        placeholder="0" aria-label="${escapeHtml(t(lang, 'create.qtyPerPerson'))}">
+      <span class="ing-unit-suffix">${escapeHtml(unit)}</span>
+    </div>
     <button type="button" class="secondary create-row-remove" data-create="removeRow"
       aria-label="${escapeHtml(t(lang, 'create.removeIngredient'))}">✕</button>
   </div>`;
@@ -747,6 +760,11 @@ function openCreateModal(container, state, handlers, editing = null) {
     if (e.target.matches('[data-create="qty"]')) updateNutritionPreview(backdrop);
   });
   backdrop.addEventListener('change', (e) => {
-    if (e.target.matches('[data-create="ingredient"]')) updateNutritionPreview(backdrop);
+    if (e.target.matches('[data-create="ingredient"]')) {
+      const row = e.target.closest('[data-create="row"]');
+      const suffix = row?.querySelector('.ing-unit-suffix');
+      if (suffix) suffix.textContent = INGREDIENTS[e.target.value]?.unit || '';
+      updateNutritionPreview(backdrop);
+    }
   });
 }

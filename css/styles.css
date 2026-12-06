@@ -831,16 +831,46 @@ input[type="range"]::-moz-range-thumb {
 }
 .create-mins-row .field { margin: 10px 0; }
 
-/* Ingredient row: dropdown grows, qty keeps a fixed column, ✕ stays a 44px target. */
+/* Ingredient row: dropdown grows, qty+unit group keeps a fixed column, ✕ stays a 44px target. */
 .create-ingredient-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 88px 44px;
+  grid-template-columns: minmax(0, 1fr) 118px 44px;
   gap: 8px;
   align-items: center;
   margin: 8px 0;
 }
 .create-ingredient-row select { min-width: 0; }
-.create-ingredient-row input { width: 100%; text-align: center; }
+
+/* Qty input and its unit badge share one pill so the unit is always legible, never clipped. */
+.qty-unit-group {
+  display: inline-flex;
+  min-width: 118px;
+  align-items: center;
+  border: 1px solid rgba(44, 42, 41, 0.22);
+  border-radius: 14px;
+  background: #FFFFFF;
+  padding-right: 10px;
+}
+.qty-unit-group input {
+  width: 64px;
+  text-align: right;
+  border: none;
+  background: transparent;
+}
+.qty-unit-group input:focus-visible {
+  outline: none; /* the wrapper's border carries the focus state via :focus-within */
+}
+.qty-unit-group:focus-within {
+  border-color: var(--coral);
+  outline: 3px solid var(--coral);
+  outline-offset: -1px;
+}
+.ing-unit-suffix {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-left: 6px;
+}
 .create-row-remove {
   min-width: 44px;
   min-height: 44px;

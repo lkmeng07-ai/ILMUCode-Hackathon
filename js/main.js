@@ -206,6 +206,31 @@ const handlers = {
     showToast(t(state.lang, 'create.toast.saved'));
     renderActiveView(state, handlers);
   },
+  // Edit keeps the recipe's identity (same id, isCustom: true) so menu slots and
+  // leftovers referencing it stay attached after the update.
+  onUpdateCustomRecipe(recipeId, updatedData) {
+    const idx = state.customRecipes.findIndex((r) => r.id === recipeId);
+    if (idx === -1) return;
+    state.customRecipes[idx] = { ...updatedData, id: recipeId, isCustom: true };
+    persist();
+    showToast(t(state.lang, 'recipeUpdatedToast'));
+    renderActiveView(state, handlers);
+  },
+  // Deleting a custom recipe also clears any menu slot or leftover that still points
+  // at it, so the plan never renders a dangling recipeId.
+  onDeleteCustomRecipe(recipeId) {
+    state.customRecipes = state.customRecipes.filter((r) => r.id !== recipeId);
+    for (const day of state.menu || []) {
+      if (!day) continue;
+      for (const slot of ['B', 'L', 'D']) {
+        if (day[slot]?.recipeId === recipeId || day[slot] === recipeId) day[slot] = null;
+      }
+    }
+    state.leftovers = (state.leftovers || []).filter((lo) => lo.recipeId !== recipeId);
+    persist();
+    showToast(t(state.lang, 'recipeDeletedToast'));
+    renderActiveView(state, handlers);
+  },
 };
 
 // Copy a solver result onto state: menu plus the budget-infeasible status the Menu view reads.

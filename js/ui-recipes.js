@@ -47,6 +47,11 @@ function recipeNutrition(recipe, state) {
   };
 }
 
+// Custom recipes may carry an explicit isCustom flag or an id prefixed 'custom_'
+// (older saved entries), so both markers count (state.customRecipes entries only).
+const isCustomRecipe = (recipe) =>
+  Boolean(recipe.isCustom || String(recipe.id || '').startsWith('custom_'));
+
 const recipeMatchesSearch = (recipe, query, lang) => {
   if (!query) return true;
   const q = query.toLowerCase();
@@ -108,6 +113,7 @@ function renderRecipeCard(recipe, state, lang) {
     </div>
     <div class="pill-row">
       <span class="pill">[${escapeHtml(t(lang, `cuisine.${recipe.cuisine}`))} · ${recipe.prepMin + recipe.cookMin}m]</span>
+      ${isCustomRecipe(recipe) ? `<span class="pill custom-badge">${escapeHtml(t(lang, 'customBadge'))}</span>` : ''}
     </div>
     <h4>${escapeHtml(getText(recipe.name, lang))}</h4>
     <p class="muted small">${fmt(nutrition.kcal)} kcal · ${fmt(nutrition.protein)}g ${escapeHtml(t(lang, 'proteinPerPerson'))}</p>
@@ -116,7 +122,16 @@ function renderRecipeCard(recipe, state, lang) {
       <button type="button" class="btn-coral" data-action="cook" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'menu.cookMode'))}</button>
       <button type="button" class="secondary" data-action="addToMenu" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'addToMenuBtn'))}</button>
     </div>
+    ${isCustomRecipe(recipe) ? renderCustomManageRow(recipe, lang) : ''}
   </article>`;
+}
+
+// Edit/Delete row for user-created recipes only (44px tap targets, SPEC §2).
+function renderCustomManageRow(recipe, lang) {
+  return `<div class="custom-recipe-manage-row">
+    <button type="button" class="secondary" data-action="editCustom" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'editRecipeBtn'))}</button>
+    <button type="button" class="secondary custom-recipe-delete" data-action="deleteCustom" data-recipe="${escapeHtml(recipe.id)}">${escapeHtml(t(lang, 'deleteRecipeBtn'))}</button>
+  </div>`;
 }
 
 // ---- Modals (closed on backdrop click, × or Escape) ----
@@ -199,6 +214,12 @@ function bindRecipesEvents(container, state, handlers) {
       closeModal(container);
       handlers.onChooseDish?.(dayIdx, slot, recipe.id);
       showToast(t(state.lang, 'assignedToMenuToast'));
+    } else if (button.dataset.action === 'editCustom' && recipe) {
+      openCreateModal(container, state, handlers, recipe);
+    } else if (button.dataset.action === 'deleteCustom' && recipe) {
+      if (window.confirm(t(state.lang, 'deleteRecipeConfirm'))) {
+        handlers.onDeleteCustomRecipe?.(recipe.id);
+      }
     }
   });
   container.addEventListener('input', (e) => {
@@ -276,9 +297,6 @@ const toolLabel = (id, lang) => {
   const entry = CREATE_TOOLS.find((tool) => tool.id === id && tool.key);
   return entry ? t(lang, entry.key) : t(lang, 'create.toolFallback');
 };
-
-const ingredientOptions = (lang) => Object.values(INGREDIENTS).map((ing) =>
-  `<option value="${escapeHtml(ing.id)}">${escapeHtml(getText(ing.name, lang))}</option>`).join('');
 
 // Live per-person nutrition preview from the current modal inputs (mirrors
 // computeRecipeNutritionAndAllergens math; presentation only, stays in the UI layer).
@@ -515,24 +533,45 @@ const createToolsFrom = (backdrop) => Array.from(backdrop.querySelectorAll('[dat
   .map((chip) => CREATE_TOOLS.find(({ id }) => id === chip.dataset.value))
   .filter(Boolean);
 
-function renderCreateModal(state) {
+// Edit flow: custom recipes store tool labels per language (matching RECIPES shape),
+// so recover the chip ids by matching labels back against CREATE_TOOLS translations.
+function recipeToolIds(recipe) {
+  const used = new Set();
+  for (const l of ['en', 'zh', 'bm']) {
+    for (const label of recipe?.tools?.[l] || []) used.add(String(label).toLowerCase());
+  }
+  return new Set(CREATE_TOOLS
+    .filter(({ id }) => ['en', 'zh', 'bm'].some((l) => used.has(toolLabel(id, l).toLowerCase())))
+    .map(({ id }) => id));
+}
+
+// Steps of a saved custom recipe back into textarea text (placeholder '—' rows dropped).
+function recipeStepsText(recipe, lang) {
+  const steps = recipe?.steps?.[lang] || recipe?.steps?.en || [];
+  return steps.filter((s) => s && s !== '—').join('\n');
+}
+
+function renderCreateModal(state, editing = null) {
   const lang = state.lang;
+  const toolIds = recipeToolIds(editing);
   const cuisineOptions = CUSTOM_CUISINES.map((c) =>
-    `<option value="${c}" ${c === 'C' ? 'selected' : ''}>${escapeHtml(t(lang, `cuisine.${c}`))}</option>`).join('');
+    `<option value="${c}" ${c === (editing?.cuisine || 'C') ? 'selected' : ''}>${escapeHtml(t(lang, `cuisine.${c}`))}</option>`).join('');
   const slotChecks = SLOTS.map((slot) =>
-    `<label class="checkbox"><input type="checkbox" data-create="slot" value="${slot}" ${slot === 'D' ? 'checked' : ''}>
+    `<label class="checkbox"><input type="checkbox" data-create="slot" value="${slot}" ${editing ? editing.slots.includes(slot) : slot === 'D' ? 'checked' : ''}>
       <span>${escapeHtml(t(lang, `menu.slot.${slot}`))}</span></label>`).join('');
   const toolChips = CREATE_TOOLS.map(({ id }) =>
     `<button type="button" class="filter-chip" data-create="tool" data-value="${id}"
-      aria-pressed="${id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(toolLabel(id, lang))}</button>`).join('');
+      aria-pressed="${editing ? toolIds.has(id) : id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(toolLabel(id, lang))}</button>`).join('');
+  const nameValue = editing ? escapeHtml(getText(editing.name, lang) || '') : '';
+  const stepsValue = editing ? escapeHtml(recipeStepsText(editing, lang)) : '';
   return `<div class="modal-header">
-      <h3>${escapeHtml(t(lang, 'create.title'))}</h3>
+      <h3>${escapeHtml(t(lang, editing ? 'editRecipeTitle' : 'create.title'))}</h3>
       <button type="button" class="secondary" data-modal-close>✕</button>
     </div>
     <div class="create-form" data-create="form">
       <label class="field">
         <span>${escapeHtml(t(lang, 'create.dishName'))}</span>
-        <input type="text" data-create="name" maxlength="60">
+        <input type="text" data-create="name" maxlength="60" value="${nameValue}">
       </label>
       <label class="field">
         <span>${escapeHtml(t(lang, 'create.cuisine'))}</span>
@@ -545,11 +584,11 @@ function renderCreateModal(state) {
       <div class="create-mins-row">
         <label class="field">
           <span>${escapeHtml(t(lang, 'create.prepMin'))}</span>
-          <input type="number" data-create="prepMin" min="0" max="240" value="10">
+          <input type="number" data-create="prepMin" min="0" max="240" value="${editing?.prepMin ?? 10}">
         </label>
         <label class="field">
           <span>${escapeHtml(t(lang, 'create.cookMin'))}</span>
-          <input type="number" data-create="cookMin" min="0" max="240" value="10">
+          <input type="number" data-create="cookMin" min="0" max="240" value="${editing?.cookMin ?? 10}">
         </label>
       </div>
       <div class="field">
@@ -566,40 +605,50 @@ function renderCreateModal(state) {
       <div class="field">
         <span>${escapeHtml(t(lang, 'create.steps'))}</span>
         <textarea data-create="steps" rows="5"
-          placeholder="${escapeHtml(t(lang, 'create.stepsHint'))}"></textarea>
+          placeholder="${escapeHtml(t(lang, 'create.stepsHint'))}">${stepsValue}</textarea>
         <button type="button" class="secondary" data-create="autoSteps">${escapeHtml(t(lang, 'create.autoSteps'))}</button>
       </div>
-      <button type="button" class="primary" data-create="save">${escapeHtml(t(lang, 'create.save'))}</button>
+      <button type="button" class="primary" data-create="save">${escapeHtml(t(lang, editing ? 'saveChangesBtn' : 'create.save'))}</button>
     </div>`;
 }
 
 // One dynamic ingredient row: ingredient dropdown + per-person qty + remove button.
-function ingredientRowHtml(lang) {
+function ingredientRowHtml(lang, selectedId = '', qty = '') {
+  const options = Object.values(INGREDIENTS).map((ing) =>
+    `<option value="${escapeHtml(ing.id)}" ${ing.id === selectedId ? 'selected' : ''}>${escapeHtml(getText(ing.name, lang))}</option>`).join('');
   return `<div class="create-ingredient-row" data-create="row">
-    <select data-create="ingredient">${ingredientOptions(lang)}</select>
-    <input type="number" data-create="qty" min="0" step="any" placeholder="${escapeHtml(t(lang, 'create.qtyPerPerson'))}" aria-label="${escapeHtml(t(lang, 'create.qtyPerPerson'))}">
+    <select data-create="ingredient">${options}</select>
+    <input type="number" data-create="qty" min="0" step="any" value="${qty}"
+      placeholder="${escapeHtml(t(lang, 'create.qtyPerPerson'))}" aria-label="${escapeHtml(t(lang, 'create.qtyPerPerson'))}">
     <button type="button" class="secondary create-row-remove" data-create="removeRow"
       aria-label="${escapeHtml(t(lang, 'create.removeIngredient'))}">✕</button>
   </div>`;
 }
 
-function addIngredientRow(backdrop, state) {
+function addIngredientRow(backdrop, state, selectedId = '', qty = '') {
   const rowsEl = backdrop.querySelector('[data-create="rows"]');
   if (rowsEl.querySelectorAll('[data-create="row"]').length >= 12) return; // one dish rarely needs more
-  rowsEl.insertAdjacentHTML('beforeend', ingredientRowHtml(state.lang));
+  rowsEl.insertAdjacentHTML('beforeend', ingredientRowHtml(state.lang, selectedId, qty));
   updateNutritionPreview(backdrop);
 }
 
-function openCreateModal(container, state, handlers) {
-  openModal(container, renderCreateModal(state));
+function openCreateModal(container, state, handlers, editing = null) {
+  openModal(container, renderCreateModal(state, editing));
   const backdrop = container.querySelector(':scope > .modal-backdrop');
   if (!backdrop) return;
-  addIngredientRow(backdrop, state);
-  addIngredientRow(backdrop, state);
+  if (editing) {
+    for (const { id, amount } of editing.ingredients) {
+      addIngredientRow(backdrop, state, id, amount);
+    }
+  } else {
+    addIngredientRow(backdrop, state);
+    addIngredientRow(backdrop, state);
+  }
   updateNutritionPreview(backdrop);
 
-  // Read live modal values into a normalized custom recipe (id 'custom_' + Date.now());
-  // whose shape matches RECIPES exactly; store.js sanitizes it again on next load.
+  // Read live modal values into a normalized custom recipe (the existing id when
+  // editing, else 'custom_' + Date.now()) whose shape matches RECIPES exactly;
+  // store.js sanitizes it again on next load.
   const buildCustomRecipe = () => {
     const name = (backdrop.querySelector('[data-create="name"]').value || '').trim();
     const cuisine = backdrop.querySelector('[data-create="cuisine"]').value || 'C';
@@ -632,7 +681,8 @@ function openCreateModal(container, state, handlers) {
           : [t(l, 'create.toolFallback')];
       }
     return {
-      id: `custom_${Date.now()}`,
+      id: editing ? editing.id : `custom_${Date.now()}`,
+      isCustom: true,
       cuisine, slots, prepMin, cookMin,
       goals: [],
       emoji: '🍳',
@@ -686,7 +736,8 @@ function openCreateModal(container, state, handlers) {
         showToast(t(state.lang, 'create.toast.slotsMissing'));
         return;
       }
-      handlers.onCreateRecipe?.(recipe);
+      if (editing) handlers.onUpdateCustomRecipe?.(editing.id, recipe);
+      else handlers.onCreateRecipe?.(recipe);
       closeModal(container); // removing the backdrop discards these listeners with it
     }
   });

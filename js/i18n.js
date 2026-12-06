@@ -99,7 +99,15 @@ Object.assign(I18N, {
   "create.step.heat": { en: "Heat the {tool} over medium heat.", zh: "中火预热{tool}。", bm: "Panaskan {tool} atas api sederhana." },
   "create.step.cook": { en: "Cook and stir {items} for about {min} minutes until evenly cooked.", zh: "放入{items}，翻炒约 {min} 分钟至均匀熟透。", bm: "Masak dan kacau {items} selama kira-kira {min} minit hingga masak rata." },
   "create.step.serve": { en: "Season to taste, plate, and serve hot.", zh: "按口味调味，装盘后趁热享用。", bm: "Perasakan, susun dan hidangkan panas." },
-  "create.toolFallback": { en: "pan", zh: "平底锅", bm: "kuali" }
+  "create.toolFallback": { en: "pan", zh: "平底锅", bm: "kuali" },
+  // Family member notes: quick presets + surfaced banners
+  "notePlaceholder": { en: "e.g. Less oil & salt, diabetic-friendly, or kitchen role...", zh: "例如：少油少盐、控糖、或负责煮饭...", bm: "cth. Kurang minyak & garam, mesra diabetes..." },
+  "noteHelperHint": { en: "Shown in Cook Mode & Grocery List", zh: "将同步显示在煮饭模式与采购清单顶部", bm: "Dipaparkan dalam Mod Masak & Senarai Belian" },
+  "familyKitchenNotes": { en: "Family Kitchen Notes", zh: "家庭饮食备忘", bm: "Nota Dapur Keluarga" },
+  "chipLessOilSalt": { en: "Less oil & salt", zh: "少油少盐", bm: "Kurang minyak & garam" },
+  "chipLowSugar": { en: "Low sugar", zh: "低糖控糖", bm: "Kurang gula" },
+  "chipSoftFood": { en: "Soft texture", zh: "软烂易嚼", bm: "Tekstur lembut" },
+  "chipKidsFriendly": { en: "Kids-friendly", zh: "儿童口味", bm: "Mesra kanak-kanak" }
 });
 
 // t(lang, key, vars) — translate a key with {varName} token substitution.

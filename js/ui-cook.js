@@ -4,9 +4,22 @@ import { INGREDIENTS } from './data.js';
 import { escapeHtml } from './ui.js';
 import { getScaledIngredients, scaleStepQuantities, getRecipeById } from './logic.js';
 import { getTotalPax } from './ui-recipe-modal.js';
+import { displayMemberName, displayMemberNote } from './ui-plan.js';
 
 const LANGS = ['en', 'zh', 'bm'];
 const STEP_COUNT = 4;
+
+// Active member notes as one "Family Kitchen Notes" banner; empty when no notes exist.
+function renderKitchenNotes(state) {
+  const members = (state.members || []).filter((m) => m.note && m.note.trim());
+  if (members.length === 0) return '';
+  const pills = members.map((m) =>
+    `<span class="pill">${escapeHtml(displayMemberName(m.name, state.lang))}: ${escapeHtml(displayMemberNote(m.note.trim(), state.lang))}</span>`).join('');
+  return `<div class="kitchen-notes-banner">
+    <h3>${escapeHtml(t(state.lang, 'familyKitchenNotes'))}</h3>
+    <div class="pill-row">${pills}</div>
+  </div>`;
+}
 
 // Max 1 decimal place, trailing ".0" stripped (e.g. 562.5 -> "562.5", 600.0001 -> "600").
 export function formatQty(n) {
@@ -82,6 +95,7 @@ export function renderCookMode(state, cookState, handlers) {
   const stepText = recipe.steps?.[state.lang]?.[stepIdx] ?? recipe.steps?.en?.[stepIdx] ?? '';
   overlay.innerHTML = `${renderHeader(recipe, state)}
     ${renderStepNav(state, stepIdx)}
+    ${renderKitchenNotes(state)}
     <p class="cook-step">${escapeHtml(scaleStepQuantities(stepText, getTotalPax(state)))}</p>
     ${renderDrawer(recipe, state, cookState.ingredientsOpen)}
     ${renderFooter(state, stepIdx)}`;

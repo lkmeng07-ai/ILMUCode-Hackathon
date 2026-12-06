@@ -27,9 +27,12 @@ const checkRow = (type, id, checked, label) =>
 
 const DEFAULT_NAMES = ['Dad', 'Mum', 'Child', 'Kakak'];
 const DEFAULT_NOTES = ['Cooks 3 meals'];
-const displayMemberName = (name, lang) =>
+
+// Quick-tap presets appended to a member's note (comma-separated, deduped).
+const NOTE_CHIPS = ['chipLessOilSalt', 'chipLowSugar', 'chipSoftFood', 'chipKidsFriendly'];
+export const displayMemberName = (name, lang) =>
   DEFAULT_NAMES.includes(name) ? t(lang, `member.${name}`) : name;
-const displayMemberNote = (note, lang) =>
+export const displayMemberNote = (note, lang) =>
   DEFAULT_NOTES.includes(note) ? t(lang, `note.${note}`) : note;
 
 // Keep the member list in lockstep with the family slider: one source of truth is
@@ -67,7 +70,12 @@ const memberRow = (m, lang) => `
     </div>
     <label class="field"><span>${t(lang, 'plan.memberNoteLabel')}</span>
       <input type="text" data-member-note value="${escapeHtml(displayMemberNote(m.note, lang))}"
-        placeholder="${t(lang, 'plan.memberNotePlaceholder')}"></label>
+        placeholder="${escapeHtml(t(lang, 'notePlaceholder'))}"></label>
+    <div class="note-chips-row" role="group">
+      ${NOTE_CHIPS.map((key) =>
+        `<button type="button" class="note-chip" data-note-chip="${key}">${escapeHtml(t(lang, key))}</button>`).join('')}
+    </div>
+    <p class="muted small note-helper-hint">${escapeHtml(t(lang, 'noteHelperHint'))}</p>
     <button type="button" class="secondary" data-action="removeMember">${t(lang, 'plan.btn.removeMember')}</button>
   </li>`;
 
@@ -316,6 +324,21 @@ function bindPlanEvents(container, state, handlers) {
       if (state.menu.length > 0) applyMenuStatus(state, ensureMenuWithinBudget(state));
       setTimeout(() => refreshBudgetMin(container, state, { announce: true }), 0);
       save(); updateCounter(state);
+      return;
+    }
+    if (button.dataset.noteChip && memberId) {
+      const member = state.members.find((m) => m.id === memberId);
+      if (!member) return;
+      const phrase = t(state.lang, button.dataset.noteChip);
+      const parts = (member.note || '').split(',').map((s) => s.trim()).filter(Boolean);
+      if (!parts.includes(phrase)) {
+        parts.push(phrase);
+        member.note = parts.join(', ');
+        // Update the input in place so a focused field keeps focus (no re-render).
+        const input = button.closest('[data-member]')?.querySelector('[data-member-note]');
+        if (input) input.value = member.note;
+        save();
+      }
       return;
     }
     if (button.dataset.action === 'addMember') {

@@ -250,6 +250,35 @@ input[type="range"]::-moz-range-thumb {
   gap: 10px;
   padding: 12px;
 }
+
+/* Member note quick presets: compact tappable chips below the note input. */
+.note-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 2px;
+}
+.note-chip {
+  min-height: var(--tap);
+  padding: 0 14px;
+  border: 1px dashed rgba(37, 41, 50, 0.35);
+  border-radius: 999px;
+  background: var(--canvas);
+  color: var(--ink);
+  font-size: 13px;
+}
+.note-chip:hover { background: var(--cream); border-style: solid; }
+.note-helper-hint { margin: 2px 0 0; }
+
+/* Family Kitchen Notes banner: member note pills in Cook Mode & Grocery List. */
+.kitchen-notes-banner {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--cream);
+}
+.kitchen-notes-banner h3 { font-size: 15px; margin-bottom: 2px; }
+.kitchen-notes-banner .pill { background: var(--cards); font-size: 13px; }
+.kitchen-notes-banner .pill-row { margin: 6px 0 0; }
 .plan-footer .badge { justify-self: center; }
 .plan-footer .primary {
   width: 100%;

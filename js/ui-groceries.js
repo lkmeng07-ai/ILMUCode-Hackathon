@@ -3,6 +3,7 @@ import { t, getText } from './i18n.js';
 import { INGREDIENTS } from './data.js';
 import { calculateGroceryList } from './logic.js';
 import { escapeHtml, showToast } from './ui.js';
+import { displayMemberName, displayMemberNote } from './ui-plan.js';
 
 const AISLE_ORDER = ['P', 'M', 'C', 'D', 'S'];
 
@@ -50,6 +51,18 @@ function totalsBar(grocery, lang) {
   </div>`;
 }
 
+// Active member notes as one "Family Kitchen Notes" banner; empty when no notes exist.
+function kitchenNotesBanner(state) {
+  const members = (state.members || []).filter((m) => m.note && m.note.trim());
+  if (members.length === 0) return '';
+  const pills = members.map((m) =>
+    `<span class="pill">${escapeHtml(displayMemberName(m.name, state.lang))}: ${escapeHtml(displayMemberNote(m.note.trim(), state.lang))}</span>`).join('');
+  return `<div class="kitchen-notes-banner">
+    <h3>${escapeHtml(t(state.lang, 'familyKitchenNotes'))}</h3>
+    <div class="pill-row">${pills}</div>
+  </div>`;
+}
+
 export function renderGroceriesView(container, state, handlers) {
   const lang = state.lang;
   const grocery = calculateGroceryList(state);
@@ -80,6 +93,7 @@ export function renderGroceriesView(container, state, handlers) {
     <section class="card" aria-label="${escapeHtml(t(lang, 'groceries.title'))}">
       <h2>${escapeHtml(t(lang, 'groceries.title'))}</h2>
       ${totalsBar(grocery, lang)}
+      ${kitchenNotesBanner(state)}
       ${disclaimer}
     </section>
     ${sections}

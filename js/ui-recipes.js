@@ -286,6 +286,13 @@ const INGREDIENTS_HEADER = {
   bm: 'Bahan-bahan (untuk 1 orang)',
 };
 
+// Labels for the optional localized dish-name inputs (keys live here, not i18n.js,
+// so only this file changes). The lang key matches the recipe name sub-field.
+const LOCALIZED_NAME_LABELS = {
+  zh: { en: 'Chinese Name (optional)', zh: '中文名（可选）', bm: 'Nama Cina (pilihan)' },
+  bm: { en: 'BM Name (optional)', zh: '马来名（可选）', bm: 'Nama BM (pilihan)' },
+};
+
 const CREATE_TOOLS = [
   { id: 'pan', key: 'create.tool.pan' },
   { id: 'pot', key: 'create.tool.pot' },
@@ -553,14 +560,20 @@ function recipeToolIds(recipe) {
     .map(({ id }) => id));
 }
 
-// Steps of a saved custom recipe back into textarea text (placeholder '—' rows dropped).
-function recipeStepsText(recipe, lang) {
-  const steps = recipe?.steps?.[lang] || recipe?.steps?.en || [];
-  return steps.filter((s) => s && s !== '—').join('\n');
+// Steps of a saved custom recipe back into a per-language map (placeholder '—' rows
+// dropped; a language with no saved steps borrows the English ones so all 3 stay valid).
+function recipeStepsByLang(recipe) {
+  const byLang = {};
+  for (const l of ['en', 'zh', 'bm']) {
+    byLang[l] = (recipe?.steps?.[l] || recipe?.steps?.en || [])
+      .filter((s) => s && s !== '—');
+  }
+  return byLang;
 }
 
 function renderCreateModal(state, editing = null) {
   const lang = state.lang;
+  const stepsByLang = recipeStepsByLang(editing);
   const toolIds = recipeToolIds(editing);
   const cuisineOptions = CUSTOM_CUISINES.map((c) =>
     `<option value="${c}" ${c === (editing?.cuisine || 'C') ? 'selected' : ''}>${escapeHtml(t(lang, `cuisine.${c}`))}</option>`).join('');
@@ -570,8 +583,19 @@ function renderCreateModal(state, editing = null) {
   const toolChips = CREATE_TOOLS.map(({ id }) =>
     `<button type="button" class="filter-chip" data-create="tool" data-value="${id}"
       aria-pressed="${editing ? toolIds.has(id) : id === 'pan' || id === 'knife' || id === 'board'}">${escapeHtml(toolLabel(id, lang))}</button>`).join('');
+  // Main name shows the current language's text; the optional fields show the other
+  // two languages, pre-filled only when they differ from the English name.
   const nameValue = editing ? escapeHtml(getText(editing.name, lang) || '') : '';
-  const stepsValue = editing ? escapeHtml(recipeStepsText(editing, lang)) : '';
+  const localNameValue = (l) => {
+    if (!editing) return '';
+    const local = editing.name?.[l] || '';
+    return local && local !== editing.name?.en ? escapeHtml(local) : '';
+  };
+  const stepsValue = escapeHtml((stepsByLang[lang] || []).join('\n'));
+  const localNameField = (l) => `<label class="field">
+        <span>${escapeHtml(getText(LOCALIZED_NAME_LABELS[l], lang))}</span>
+        <input type="text" data-create="nameLocal" data-lang="${l}" maxlength="60" value="${localNameValue(l)}">
+      </label>`;
   return `<div class="modal-header">
       <h3>${escapeHtml(t(lang, editing ? 'editRecipeTitle' : 'create.title'))}</h3>
       <button type="button" class="secondary" data-modal-close>✕</button>
@@ -581,6 +605,8 @@ function renderCreateModal(state, editing = null) {
         <span>${escapeHtml(t(lang, 'create.dishName'))}</span>
         <input type="text" data-create="name" maxlength="60" value="${nameValue}">
       </label>
+      ${localNameField('zh')}
+      ${localNameField('bm')}
       <label class="field">
         <span>${escapeHtml(t(lang, 'create.cuisine'))}</span>
         <select data-create="cuisine">${cuisineOptions}</select>
@@ -659,40 +685,46 @@ function openCreateModal(container, state, handlers, editing = null) {
   }
   updateNutritionPreview(backdrop);
 
+  // Per-language steps state for this modal: the textarea always shows
+  // stepsByLang[currentLang]; manual edits write back into that language (empty
+  // languages borrow the edited lines so all three stay saveable).
+  const currentLang = state.lang || 'en';
+  const stepsByLang = { en: [], zh: [], bm: [] };
+  for (const l of ['en', 'zh', 'bm']) {
+    stepsByLang[l] = recipeStepsByLang(editing)[l] || [];
+  }
+
   // Read live modal values into a normalized custom recipe (the existing id when
   // editing, else 'custom_' + Date.now()) whose shape matches RECIPES exactly;
   // store.js sanitizes it again on next load.
   const buildCustomRecipe = () => {
     const name = (backdrop.querySelector('[data-create="name"]').value || '').trim();
+    const localName = (l) =>
+      (backdrop.querySelector(`[data-create="nameLocal"][data-lang="${l}"]`)?.value || '').trim();
     const cuisine = backdrop.querySelector('[data-create="cuisine"]').value || 'C';
     const slots = Array.from(backdrop.querySelectorAll('[data-create="slot"]:checked'))
       .map((cb) => cb.value).filter((s) => SLOTS.includes(s));
     const clampMin = (v) => Math.min(240, Math.max(0, Number(v) || 0));
     const prepMin = clampMin(backdrop.querySelector('[data-create="prepMin"]').value);
     const cookMin = clampMin(backdrop.querySelector('[data-create="cookMin"]').value);
-      const ingredients = createModalIngredients(backdrop);
-      const toolObjs = createToolsFrom(backdrop);
-      // Steps: keep user text if present (one per line), else auto-generate from the chosen
-      // ingredients & tools. Both paths are normalized to exactly 4 steps in every language
-      // (Cook Mode's step count is fixed).
-      const typed = backdrop.querySelector('[data-create="steps"]').value
-        .split('\n').map((s) => s.trim()).filter(Boolean);
-      const norm4 = (list) => {
-        const out = list.slice(0, 4);
-        while (out.length < 4) out.push('—');
-        return out;
-      };
-      const dishName = name;
-      const steps = {};
-      const tools = {};
-      for (const l of ['en', 'zh', 'bm']) {
-        steps[l] = typed.length > 0
-          ? norm4(typed)
-          : autoGenerateStepsFor(ingredients, toolObjs, cookMin, l, dishName);
-        tools[l] = toolObjs.length > 0
-          ? toolObjs.map(({ id }) => toolLabel(id, l))
-          : [t(l, 'create.toolFallback')];
-      }
+    const ingredients = createModalIngredients(backdrop);
+    const toolObjs = createToolsFrom(backdrop);
+    // Every language keeps exactly 4 steps (Cook Mode's step count is fixed);
+    // languages with nothing entered fall back to whatever the user typed so the
+    // recipe is always renderable in all three.
+    const norm4 = (list) => {
+      const out = list.slice(0, 4);
+      while (out.length < 4) out.push('—');
+      return out;
+    };
+    const steps = {};
+    const tools = {};
+    for (const l of ['en', 'zh', 'bm']) {
+      steps[l] = norm4(stepsByLang[l].length > 0 ? stepsByLang[l] : stepsByLang[currentLang]);
+      tools[l] = toolObjs.length > 0
+        ? toolObjs.map(({ id }) => toolLabel(id, l))
+        : [t(l, 'create.toolFallback')];
+    }
     return {
       id: editing ? editing.id : `custom_${Date.now()}`,
       isCustom: true,
@@ -700,7 +732,7 @@ function openCreateModal(container, state, handlers, editing = null) {
       goals: [],
       emoji: '🍳',
       gradient: 'cream-coral',
-      name: { en: name, zh: name, bm: name },
+      name: { en: name, zh: localName('zh') || name, bm: localName('bm') || name },
       ingredients,
       steps,
       tools,
@@ -731,8 +763,12 @@ function openCreateModal(container, state, handlers, editing = null) {
       }
       const cookMin = Math.min(240, Math.max(0, Number(backdrop.querySelector('[data-create="cookMin"]').value) || 0));
       const dishName = (backdrop.querySelector('[data-create="name"]').value || '').trim();
-      backdrop.querySelector('[data-create="steps"]').value =
-        autoGenerateStepsFor(ingredients, createToolsFrom(backdrop), cookMin, state.lang, dishName).join('\n');
+      // Generate all three languages at once (each with its own ingredient names),
+      // keep them in stepsByLang, and show the current language's copy in the textarea.
+      for (const l of ['en', 'zh', 'bm']) {
+        stepsByLang[l] = autoGenerateStepsFor(ingredients, createToolsFrom(backdrop), cookMin, l, dishName);
+      }
+      backdrop.querySelector('[data-create="steps"]').value = stepsByLang[currentLang].join('\n');
       return;
     }
     if (e.target.closest('[data-create="save"]')) {
@@ -758,6 +794,15 @@ function openCreateModal(container, state, handlers, editing = null) {
   // re-rendering the modal, so the focused input never loses its cursor.
   backdrop.addEventListener('input', (e) => {
     if (e.target.matches('[data-create="qty"]')) updateNutritionPreview(backdrop);
+    if (e.target.matches('[data-create="steps"]')) {
+      // Manual edits update the current language; languages still empty fall back
+      // to these lines on save so all three remain valid.
+      const lines = e.target.value.split('\n').map((s) => s.trim()).filter(Boolean);
+      stepsByLang[currentLang] = lines;
+      for (const l of ['en', 'zh', 'bm']) {
+        if (l !== currentLang && stepsByLang[l].length === 0) stepsByLang[l] = lines;
+      }
+    }
   });
   backdrop.addEventListener('change', (e) => {
     if (e.target.matches('[data-create="ingredient"]')) {

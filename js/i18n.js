@@ -27,7 +27,7 @@ Object.assign(I18N, {
   // Healthy Recipes
   "nav.recipes": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },
   "assignDayLabel": { en: "Day", zh: "第几天", bm: "Hari" },
-  "assignMealSlotLabel": { en: "Meal Slot", zh: "餐段", bm: "Slot Makan" },
+  "assignMealSlotLabel": { en: "Meal Slot", zh: "餐段", bm: "Waktu Makan" },
   "recipesKicker": { en: "YOUR HOME KITCHEN", zh: "家庭厨房食谱库", bm: "DAPUR RUMAH ANDA" },
   "recipesTitle": { en: "Healthy Recipes", zh: "健康食谱", bm: "Resipi Sihat" },
   "recipesSubtitle": { en: "healthy recipes available to explore & assign.", zh: "道健康食谱可供浏览与排餐。", bm: "resipi sihat tersedia untuk diteroka & dipilih." },

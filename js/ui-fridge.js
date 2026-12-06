@@ -136,7 +136,7 @@ function renderAssignModal(lang, state) {
       <div style="display:grid;gap:10px;margin-top:12px;">
         <label for="assign-day">${escapeHtml(t(lang, 'menu.dayLabel', { n: '' })).trim()}</label>
         <select id="assign-day">${dayOptions}</select>
-        <label for="assign-slot">${escapeHtml(t(lang, 'fridge.statusLabel')).trim()}</label>
+        <label for="assign-slot">${escapeHtml(t(lang, 'assignMealSlotLabel')).trim()}</label>
         <select id="assign-slot">${slotOptions}</select>
         <button type="button" data-action="confirm-assign">${escapeHtml(t(lang, 'fridge.assignInMenu'))} →</button>
         <button type="button" class="secondary" data-action="close-modal">${escapeHtml(t(lang, 'fridge.btn.cancel'))}</button>

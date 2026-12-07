@@ -196,7 +196,12 @@ function bindRecipesEvents(container, state, handlers) {
   // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
   if (container.dataset.recipesBound === '1') return;
   container.dataset.recipesBound = '1';
+  // Every view renders into this same shared container and its listeners are never
+  // removed, so this view guards itself: once activeTab moves on, all recipes events
+  // are inert (recipes' data-action="cook"/"details" names are also used by other views).
+  const isActive = () => state.activeTab === 'recipes';
   container.addEventListener('click', (e) => {
+    if (!isActive()) return;
     const chip = e.target.closest('[data-filter]');
     if (chip) {
       filters[chip.dataset.filter] = chip.dataset.value;
@@ -231,6 +236,7 @@ function bindRecipesEvents(container, state, handlers) {
     }
   });
   container.addEventListener('input', (e) => {
+    if (!isActive()) return;
     const input = e.target.closest('[data-role="recipes-search"]');
     if (!input) return;
     filters.searchQuery = input.value;
@@ -239,6 +245,7 @@ function bindRecipesEvents(container, state, handlers) {
     if (grid) grid.innerHTML = renderGridInner(state, state.lang);
   });
   container.addEventListener('keydown', (e) => {
+    if (!isActive()) return;
     if (e.key === 'Escape') closeModal(container);
   });
 }
@@ -600,29 +607,29 @@ function renderCreateModal(state, editing = null) {
     return local && local !== editing.name?.en ? escapeHtml(local) : '';
   };
   const stepsValue = escapeHtml((stepsByLang[lang] || []).join('\n'));
-  const localNameField = (l) => `<label class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
+  const localNameField = (l) => `<div class="recipe-form-field"><label class="field">
         <span>${escapeHtml(getText(LOCALIZED_NAME_LABELS[l], lang))}</span>
-        <input type="text" data-create="nameLocal" data-lang="${l}" maxlength="60" value="${localNameValue(l)}" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">
-      </label>`;
+        <input type="text" data-create="nameLocal" data-lang="${l}" maxlength="60" value="${localNameValue(l)}">
+      </label></div>`;
   return `<div class="modal-header">
       <h3>${escapeHtml(t(lang, editing ? 'editRecipeTitle' : 'create.title'))}</h3>
       <button type="button" class="secondary" data-modal-close>✕</button>
     </div>
     <div class="create-form" data-create="form">
-      <label class="field" style="display: block !important; margin: 4px 0 6px 0 !important; position: static !important;">
+      <div class="recipe-form-field"><label class="field">
         <span>${escapeHtml(t(lang, 'create.dishName'))}</span>
-        <input type="text" data-create="name" maxlength="60" value="${nameValue}" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">
-      </label>
+        <input type="text" data-create="name" maxlength="60" value="${nameValue}">
+      </label></div>
       ${localNameField('zh')}
       ${localNameField('bm')}
-      <label class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
+      <div class="recipe-form-field"><label class="field">
         <span>${escapeHtml(t(lang, 'create.cuisine'))}</span>
-        <select data-create="cuisine" style="display: block !important; width: 100% !important; margin: 0 0 4px 0 !important;">${cuisineOptions}</select>
-      </label>
-      <div class="field" style="display: block !important; margin: 16px 0 6px 0 !important; position: static !important;">
+        <select data-create="cuisine">${cuisineOptions}</select>
+      </label></div>
+      <div class="recipe-form-field"><div class="field">
         <span>${escapeHtml(t(lang, 'create.mealSlots'))}</span>
         <div class="chip-row">${slotChecks}</div>
-      </div>
+      </div></div>
       <div class="create-mins-row">
         <label class="field">
           <span>${escapeHtml(t(lang, 'create.prepMin'))}</span>

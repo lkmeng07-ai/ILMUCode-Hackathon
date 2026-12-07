@@ -216,6 +216,10 @@ function bindPlanEvents(container, state, handlers) {
   // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
   if (container.dataset.planBound === '1') return;
   container.dataset.planBound = '1';
+  // Every view renders into this same shared container and its listeners are never
+  // removed, so this view guards itself: once activeTab moves on, all plan events
+  // are inert.
+  const isActive = () => state.activeTab === 'plan';
 
   const save = () => { saveStateDebounced(state); };
 
@@ -224,6 +228,7 @@ function bindPlanEvents(container, state, handlers) {
   let lastSize = { days: state.days, family: state.family };
 
   container.addEventListener('input', (e) => {
+    if (!isActive()) return;
     const input = e.target;
     const sliderKey = input.dataset.slider;
     const memberId = input.closest('[data-member]')?.dataset.member;
@@ -260,6 +265,7 @@ function bindPlanEvents(container, state, handlers) {
   // Slider drags update the readout live (input, above) but the menu is re-validated once,
   // on release (change) — days/family/budget/proteinMult all move the checkout.
   container.addEventListener('change', (e) => {
+    if (!isActive()) return;
     const input = e.target;
     const sliderKey = input.dataset.slider;
     if (sliderKey && (sliderKey === 'days' || sliderKey === 'family')) {
@@ -308,6 +314,7 @@ function bindPlanEvents(container, state, handlers) {
   });
 
   container.addEventListener('click', (e) => {
+    if (!isActive()) return;
     const button = e.target.closest('button');
     if (!button) return;
     const memberId = button.closest('[data-member]')?.dataset.member;

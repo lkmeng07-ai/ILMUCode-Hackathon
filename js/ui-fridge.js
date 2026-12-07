@@ -299,8 +299,13 @@ function bindFridgeEvents(container, state, handlers) {
   if (container.dataset.fridgeBound === '1') return;
   container.dataset.fridgeBound = '1';
   const rerender = () => renderFridgeView(container, state, handlers);
+  // Every view renders into this same shared container, and its listeners are never
+  // removed — so each view guards itself: inactive here (activeTab moved on) every
+  // event is inert, and no fridge handler can act on another view's DOM.
+  const isActive = () => state.activeTab === 'fridge';
 
   container.addEventListener('submit', (e) => {
+    if (!isActive()) return;
     const rawForm = e.target.closest('#fridge-add-form');
     if (rawForm) {
       e.preventDefault();
@@ -334,6 +339,7 @@ function bindFridgeEvents(container, state, handlers) {
   // Anything typed inside a modal form is deliberately ignored: no handler here (or
   // anywhere) may call rerender() on a modal input event, or the modal DOM resets.
   container.addEventListener('input', (e) => {
+    if (!isActive()) return;
     if (e.target.closest('.modal-backdrop')) return;
     if (!e.target.matches('[data-qty]')) return;
     const row = e.target.closest('[data-uid]');
@@ -348,6 +354,7 @@ function bindFridgeEvents(container, state, handlers) {
 
   // Status change moves the card between columns in place so the focused select survives.
   container.addEventListener('change', (e) => {
+    if (!isActive()) return;
     if (e.target.closest('.modal-backdrop')) {
       // Only the Add-modal ingredient select itself adapts the qty control (this is
       // the one place, besides the modal's initial render, that a default quantity
@@ -374,6 +381,7 @@ function bindFridgeEvents(container, state, handlers) {
   });
 
   container.addEventListener('click', (e) => {
+    if (!isActive()) return;
     const stepper = e.target.closest('[data-fridge-qty-step]');
     if (stepper) {
       e.preventDefault();
@@ -422,7 +430,12 @@ function bindFridgeEvents(container, state, handlers) {
       showToast(t(state.lang, 'fridge.leftoverAssignedToast'));
       return;
     }
-    if (e.target.closest('[data-action="close-modal"]') || e.target.classList.contains('modal-backdrop')) {
+    // Close dismissal: only when one of THIS view's modals is actually open — other
+    // views render .modal-backdrop/[data-action="close-modal"] too, and their
+    // dismissal must stay theirs (the fridge listener would otherwise hijack the
+    // click and re-render this view over the active one).
+    const closeHit = e.target.closest('[data-action="close-modal"]') || e.target.classList.contains('modal-backdrop');
+    if (closeHit && (modalState.addOpen || modalState.assignUid)) {
       modalState.addOpen = false;
       modalState.assignUid = null;
       rerender();
@@ -434,6 +447,7 @@ function bindFridgeEvents(container, state, handlers) {
   // match the DOM — otherwise addOpen stays true and the next render resurrects the
   // modal with its fields (and typed quantity) wiped.
   container.addEventListener('keydown', (e) => {
+    if (!isActive()) return;
     if (e.key !== 'Escape') return;
     if (!modalState.addOpen && !modalState.assignUid) return;
     modalState.addOpen = false;

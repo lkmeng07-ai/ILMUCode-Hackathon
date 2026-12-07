@@ -1499,3 +1499,24 @@ input[type="range"]::-moz-range-thumb {
 
   #toast { bottom: 24px; }
 }
+
+/* Create/Edit Recipe modal: keep each top-level field in its own column so
+   labels and inputs never overlap. Placed last to override conflicting rules. */
+.recipe-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 16px 0 !important;
+}
+.recipe-form-field > label {
+  position: static !important;
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  transform: none !important;
+  line-height: 1.4;
+}
+.recipe-form-field > input,
+.recipe-form-field > select {
+  margin: 0 !important;
+}

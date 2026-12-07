@@ -337,7 +337,12 @@ function bindMenuEvents(container, state, handlers) {
   // Guard: innerHTML re-renders don't remove container-level listeners; bind only once.
   if (container.dataset.menuBound === '1') return;
   container.dataset.menuBound = '1';
+  // Every view renders into this same shared container and its listeners are never
+  // removed, so this view guards itself: once activeTab moves on, all menu events are
+  // inert (menu's data-action="cook"/"details" names are also used by other views).
+  const isActive = () => state.activeTab === 'menu';
   container.addEventListener('click', (e) => {
+    if (!isActive()) return;
     const button = e.target.closest('[data-action]');
     if (!button) return;
     const dayIdx = Number(button.dataset.day);
@@ -354,7 +359,10 @@ function bindMenuEvents(container, state, handlers) {
     } else if (action === 'regenerate' && handlers.onRegenerate) {
       handlers.onRegenerate();
     } else if (action === 'cook' && handlers.onOpenCook) {
-      handlers.onOpenCook(slotEntryId(state.menu[dayIdx]?.[slot]), dayIdx, slot);
+      // A null/unknown id (stale card, dangling slot) must never open an empty Cook
+      // Mode session — main.js would otherwise render a blank overlay.
+      const recipeId = slotEntryId(state.menu[dayIdx]?.[slot]);
+      if (recipeId && getRecipeById(state, recipeId)) handlers.onOpenCook(recipeId, dayIdx, slot);
     } else if (action === 'choose') {
       openModal(container, renderChooseDishModal(state, state.lang, dayIdx, slot));
     } else if (action === 'details') {
@@ -378,6 +386,7 @@ function bindMenuEvents(container, state, handlers) {
     }
   });
   container.addEventListener('keydown', (e) => {
+    if (!isActive()) return;
     if (e.key === 'Escape') closeModal(container);
   });
 }

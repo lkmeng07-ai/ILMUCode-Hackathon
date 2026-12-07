@@ -26,8 +26,10 @@ function closeCook() {
   cookState.recipeId = null;
   cookState.stepIdx = 0;
   cookState.ingredientsOpen = false;
-  document.getElementById('cook-overlay').hidden = true;
-  document.getElementById('cook-overlay').innerHTML = '';
+  const overlay = document.getElementById('cook-overlay');
+  overlay.hidden = true;
+  overlay.innerHTML = '';
+  delete overlay.dataset.recipeId;
 }
 
 const handlers = {

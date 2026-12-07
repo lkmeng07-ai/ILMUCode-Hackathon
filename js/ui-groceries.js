@@ -103,11 +103,17 @@ export function renderGroceriesView(container, state, handlers) {
   // Bind once on the persistent container (delegation) so listeners never stack across renders.
   if (container.dataset.groceriesBound !== '1') {
     container.dataset.groceriesBound = '1';
+    // Every view renders into this same shared container and its listeners are never
+    // removed, so this view guards itself: once activeTab moves on, all grocery
+    // events are inert.
+    const isActive = () => state.activeTab === 'groceries';
     container.addEventListener('change', (e) => {
+      if (!isActive()) return;
       const checkbox = e.target.closest('input[type="checkbox"][data-cart]');
       if (checkbox) handlers.onToggleCart(checkbox.dataset.cart, checkbox.checked);
     });
     container.addEventListener('click', (e) => {
+      if (!isActive()) return;
       if (e.target.closest('[data-action="share-whatsapp"]')) {
         const shareText = buildGroceryText(state, calculateGroceryList(state), state.lang);
         window.open('https://wa.me/?text=' + encodeURIComponent(shareText), '_blank');

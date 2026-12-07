@@ -131,6 +131,7 @@ export function renderCookMode(state, cookState, handlers) {
   if (!recipe) {
     overlay.hidden = true;
     overlay.innerHTML = '';
+    delete overlay.dataset.recipeId;
     return;
   }
   const stepIdx = Math.min(Math.max(cookState.stepIdx, 0), STEP_COUNT - 1);

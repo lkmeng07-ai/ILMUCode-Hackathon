@@ -52,7 +52,7 @@ Phases follow SPEC_v2.md (source of truth). Do not build items marked "Later".
 - 2026-12-03: Phase 3B Fridge done (`ui-fridge.js`) — add/inline-edit/delete + persistence, `node --test` green.
 - [x] Groceries: only `shortfall > 0`, grouped by aisle, "Fridge -Xg" badges, header totals
 - [x] Copy List button via `navigator.clipboard.writeText` with toast
-- [x] Jaya Grocer disclaimer
+- [x] Supermarket disclaimer
 - [x] In-cart checkboxes; stale `inCart` keys cleaned on regenerate/swap
 - 2026-12-03: Phase 3B Groceries done (`ui-groceries.js`) — aisle groups, cart totals, Copy List — `node --test` green (16/16).
 

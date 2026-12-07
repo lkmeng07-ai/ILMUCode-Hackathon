@@ -32,7 +32,7 @@ mixed allergies, dislikes, a budget, and a fridge to keep track of.
   ingredients drawer
 
 Zero allergen or dislike filters are ever relaxed. All prices are estimates and
-are not affiliated with Jaya Grocer.
+are not affiliated with any supermarkets.
 
 ## Run locally
 

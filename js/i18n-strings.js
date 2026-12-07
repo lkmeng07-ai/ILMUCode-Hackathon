@@ -726,9 +726,9 @@ export const I18N = {
     "bm": "Anggaran kecergasan am; keperluan berbeza bagi kanak-kanak, warga emas dan keadaan perubatan"
   },
   "disclaimer.prices": {
-    "en": "Estimated prices, not affiliated with Jaya Grocer.",
-    "zh": "价格仅为参考预估，与 Jaya Grocer 无任何关联。",
-    "bm": "Harga anggaran sahaja, tidak berkaitan dengan Jaya Grocer."
+    "en": "Estimated prices, not affiliated with any supermarkets.",
+    "zh": "价格仅为参考预估，与任何超市无关联。",
+    "bm": "Harga anggaran sahaja, tidak berkaitan dengan mana-mana pasar raya."
   },
   "alert.copied": {
     "en": "Grocery list copied to clipboard.",

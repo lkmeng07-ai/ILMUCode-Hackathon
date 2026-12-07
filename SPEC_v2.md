@@ -42,7 +42,7 @@ Core loop: set household -> generate menu -> deduct fridge stock into buy-only g
    - Each row: "In cart" checkbox, localized name, packs to buy (`e.g. 2 × 500g`), Est. cost (RM), and `"Fridge -Xg"` badge when fridge stock reduced the need.
    - Header totals: Est. Checkout (RM), In Cart (RM), Remaining (RM).
    - **Copy List** button (copies grouped plain text via `navigator.clipboard.writeText` with toast confirmation).
-   - Disclaimer: `"Estimated prices, not affiliated with Jaya Grocer."`
+   - Disclaimer: `"Estimated prices, not affiliated with any supermarkets."`
 5. **Cook Mode (Full-Screen Overlay):**
    - Opened via **Cook** on any Menu card. Large typography (`>=20px`), recipe name, language switcher (`EN | 中文 | BM`), Close button, progress bar (`Step X of 4`), Prev/Next buttons, and numbered step jump buttons (`1–4`).
    - Collapsible "Ingredients" drawer listing quantities scaled to current `family` and `highProtein` settings, plus required tools.
